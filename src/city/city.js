@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { Sky } from "three/addons/objects/Sky.js";
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -265,6 +266,8 @@ function createBuildingDistrict(scene, random, lowPower = false) {
         const bz = centerZ + (random() - 0.5) * 8;
         const facadeMaterial = facadeMaterials[Math.floor(random() * facadeMaterials.length)];
         const building = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), facadeMaterial);
+        building.castShadow = true;
+        building.receiveShadow = true;
         building.position.set(bx, height / 2, bz);
         building.userData.landmark = landmarks.find((point) => Math.hypot(point.x - bx, point.z - bz) < 12) || {
           title: "City district",
@@ -315,10 +318,14 @@ function createBuildingDistrict(scene, random, lowPower = false) {
         const roofLength = Math.hypot(depth / 2, roofRise);
         const roofAngle = Math.atan2(roofRise, depth / 2);
         const frontRoof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.35, 0.22, roofLength), roofMaterial);
+        frontRoof.castShadow = true;
+        frontRoof.receiveShadow = true;
         frontRoof.position.set(bx, height + roofRise / 2, bz + depth / 4);
         frontRoof.rotation.x = roofAngle;
         scene.add(frontRoof);
         const rearRoof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.35, 0.22, roofLength), roofMaterial);
+        rearRoof.castShadow = true;
+        rearRoof.receiveShadow = true;
         rearRoof.position.set(bx, height + roofRise / 2, bz - depth / 4);
         rearRoof.rotation.x = -roofAngle;
         scene.add(rearRoof);
@@ -421,6 +428,7 @@ function createRoadNetwork(scene) {
   }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.18;
+  ground.receiveShadow = true;
   scene.add(ground);
 
   // Instancing keeps hundreds of lane dashes to just two draw calls.
@@ -438,22 +446,26 @@ function createRoadNetwork(scene) {
     const roadX = new THREE.Mesh(new THREE.PlaneGeometry(460, 13), asphalt);
     roadX.rotation.x = -Math.PI / 2;
     roadX.position.set(0, -0.08, lane);
+    roadX.receiveShadow = true;
     scene.add(roadX);
 
     const roadZ = new THREE.Mesh(new THREE.PlaneGeometry(13, 460), asphalt);
     roadZ.rotation.x = -Math.PI / 2;
     roadZ.position.set(lane, -0.075, 0);
+    roadZ.receiveShadow = true;
     scene.add(roadZ);
 
     for (const side of [-1, 1]) {
       const pavementX = new THREE.Mesh(new THREE.PlaneGeometry(460, 2.2), sidewalk);
       pavementX.rotation.x = -Math.PI / 2;
       pavementX.position.set(0, -0.01, lane + side * 7.75);
+      pavementX.receiveShadow = true;
       scene.add(pavementX);
 
       const pavementZ = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 460), sidewalk);
       pavementZ.rotation.x = -Math.PI / 2;
       pavementZ.position.set(lane + side * 7.75, -0.005, 0);
+      pavementZ.receiveShadow = true;
       scene.add(pavementZ);
     }
 
@@ -496,7 +508,7 @@ function createRoadNetwork(scene) {
 function addStreetTrees(scene, random, lowPower = false) {
   const count = lowPower ? 28 : 56;
   const trunkGeometry = new THREE.CylinderGeometry(0.16, 0.24, 2.8, 6);
-  const crownGeometry = new THREE.IcosahedronGeometry(1, 1);
+  const crownGeometry = new THREE.SphereGeometry(1, 12, 9);
   const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x76614c, roughness: 0.94 });
   const crownMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
   const trunks = new THREE.InstancedMesh(trunkGeometry, trunkMaterial, count);
@@ -533,6 +545,8 @@ function addStreetTrees(scene, random, lowPower = false) {
   }
   trunks.count = placed;
   crowns.count = placed * 3;
+  trunks.castShadow = true;
+  crowns.castShadow = true;
   scene.add(trunks, crowns);
 }
 
@@ -542,7 +556,8 @@ export function createCity(canvas, callbacks = {}) {
   const lowPower = coarsePointer
     || (navigator.deviceMemory && navigator.deviceMemory <= 6)
     || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 6);
-  const basePixelRatio = Math.min(window.devicePixelRatio || 1, lowPower ? 1.05 : 1.5);
+  // Keep the render crisp on phones while protecting thermal headroom.
+  const basePixelRatio = Math.min(window.devicePixelRatio || 1, lowPower ? 1.3 : 1.85);
   let currentPixelRatio = basePixelRatio;
   let disposed = false;
 
@@ -558,14 +573,15 @@ export function createCity(canvas, callbacks = {}) {
   renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
-  renderer.shadowMap.enabled = false;
+  renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xc7d3d2);
-  scene.fog = new THREE.FogExp2(0xc7d3d2, 0.00195);
-  const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 700);
-  camera.position.set(0, 8, 24);
+  scene.background = new THREE.Color(0x9aadb4);
+  scene.fog = new THREE.FogExp2(0xa9b7b7, 0.00145);
+  const camera = new THREE.PerspectiveCamera(47, 1, 0.1, 700);
+  camera.position.set(0, 5.2, 26);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 4, 0);
   controls.enableDamping = true;
@@ -579,12 +595,39 @@ export function createCity(canvas, callbacks = {}) {
   controls.panSpeed = 0.6;
   controls.screenSpacePanning = false;
 
-  scene.add(new THREE.HemisphereLight(0xeaf0ec, 0x625b50, 1.35));
-  const sun = new THREE.DirectionalLight(0xffe5c9, 1.55);
-  sun.position.set(-55, 78, 42);
+  // A fixed late-afternoon sky and sun create natural warm highlights and cool fill.
+  const sky = new Sky();
+  sky.scale.setScalar(450000);
+  sky.material.uniforms.turbidity.value = 7.2;
+  sky.material.uniforms.rayleigh.value = 1.6;
+  sky.material.uniforms.mieCoefficient.value = 0.004;
+  sky.material.uniforms.mieDirectionalG.value = 0.82;
+  const sunElevation = 19;
+  const sunAzimuth = 218;
+  const phi = THREE.MathUtils.degToRad(90 - sunElevation);
+  const theta = THREE.MathUtils.degToRad(sunAzimuth);
+  const sunDirection = new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
+  sky.material.uniforms.sunPosition.value.copy(sunDirection);
+  scene.add(sky);
+
+  scene.add(new THREE.HemisphereLight(0xeaf1f4, 0x746456, 1.12));
+  const sun = new THREE.DirectionalLight(0xffe3c0, 2.35);
+  sun.position.copy(sunDirection).multiplyScalar(145);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(lowPower ? 1024 : 2048, lowPower ? 1024 : 2048);
+  sun.shadow.camera.left = -105;
+  sun.shadow.camera.right = 105;
+  sun.shadow.camera.top = 105;
+  sun.shadow.camera.bottom = -105;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 260;
+  sun.shadow.normalBias = 0.035;
+  sun.shadow.bias = -0.00012;
+  sun.shadow.radius = 4;
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xb7c6c7, 0.34);
-  fill.position.set(55, 45, -75);
+
+  const fill = new THREE.DirectionalLight(0xc7d9ec, 0.52);
+  fill.position.set(70, 42, -95);
   scene.add(fill);
 
   const shared = {
@@ -596,10 +639,8 @@ export function createCity(canvas, callbacks = {}) {
   addStreetFurniture(scene, shared);
   addStreetTrees(scene, random, lowPower);
 
-  const vehicleCount = lowPower ? 10 : 20;
-  const pedestrianCount = lowPower ? 8 : 16;
-  const vehicles = Array.from({ length: vehicleCount }, (_, index) => createVehicle(scene, random, index));
-  const pedestrians = Array.from({ length: pedestrianCount }, (_, index) => createPedestrian(scene, random, index));
+  // Keep the architecture still: no looping traffic, walking cycles, or moving props.
+  // Visitors explore by changing the camera, not by watching a constant animation.
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -632,9 +673,9 @@ export function createCity(canvas, callbacks = {}) {
 
   let transition = null;
   const viewPresets = {
-    street: { position: new THREE.Vector3(0, 4.4, 25), target: new THREE.Vector3(0, 1.55, 0) },
-    aerial: { position: new THREE.Vector3(0, 112, 74), target: new THREE.Vector3(0, 0, 0) },
-    reset: { position: new THREE.Vector3(0, 8, 25), target: new THREE.Vector3(0, 4, 0) }
+    street: { position: new THREE.Vector3(0, 5.2, 26), target: new THREE.Vector3(0, 2.1, -2) },
+    aerial: { position: new THREE.Vector3(0, 96, 68), target: new THREE.Vector3(0, 0, 0) },
+    reset: { position: new THREE.Vector3(0, 5.2, 26), target: new THREE.Vector3(0, 2.1, -2) }
   };
 
   function setView(name) {
@@ -713,7 +754,6 @@ export function createCity(canvas, callbacks = {}) {
     if (disposed) return;
     const delta = Math.min((now - lastFrame) / 1000, 0.05);
     lastFrame = now;
-    elapsed += delta;
     sampleTime += delta;
     sampleFrames++;
 
@@ -727,33 +767,6 @@ export function createCity(canvas, callbacks = {}) {
         controls.target.copy(transition.target);
         transition = null;
       }
-    }
-
-    for (const vehicle of vehicles) {
-      const data = vehicle.userData;
-      data.offset += data.speed * data.direction * delta;
-      if (data.offset > data.bound) data.offset = -data.bound;
-      if (data.offset < -data.bound) data.offset = data.bound;
-      if (data.axis === "x") {
-        vehicle.position.set(data.offset, 0, data.lane);
-        vehicle.rotation.y = data.direction > 0 ? 0 : Math.PI;
-      } else {
-        vehicle.position.set(data.lane, 0, data.offset);
-        vehicle.rotation.y = data.direction > 0 ? -Math.PI / 2 : Math.PI / 2;
-      }
-      for (const wheel of data.wheels) wheel.rotation.z += data.direction * delta * 7;
-    }
-    for (const pedestrian of pedestrians) {
-      const data = pedestrian.userData;
-      data.offset += data.speed * data.direction * delta;
-      if (data.offset > 188) data.offset = -188;
-      if (data.offset < -188) data.offset = 188;
-      if (data.axis === "x") pedestrian.position.set(data.offset, 0, data.lane);
-      else pedestrian.position.set(data.lane, 0, data.offset);
-      const stride = Math.sin(elapsed * 7 * data.speed + data.phase);
-      data.legPivots[0].rotation.x = stride * 0.58;
-      data.legPivots[1].rotation.x = -stride * 0.58;
-      pedestrian.rotation.y = data.axis === "x" ? (data.direction > 0 ? Math.PI / 2 : -Math.PI / 2) : (data.direction > 0 ? 0 : Math.PI);
     }
 
     if (pressedKeys.size) {
@@ -782,10 +795,10 @@ export function createCity(canvas, callbacks = {}) {
 
     if (sampleTime >= 5) {
       const average = sampleTime / Math.max(sampleFrames, 1);
-      const desired = average > 0.035
-        ? Math.max(0.72, currentPixelRatio - 0.12)
-        : average < 0.021
-          ? Math.min(basePixelRatio, currentPixelRatio + 0.04)
+      const desired = average > 0.05
+        ? Math.max(lowPower ? 1.0 : 1.25, currentPixelRatio - 0.08)
+        : average < 0.024
+          ? Math.min(basePixelRatio, currentPixelRatio + 0.025)
           : currentPixelRatio;
       if (Math.abs(desired - currentPixelRatio) > 0.02) {
         currentPixelRatio = desired;
