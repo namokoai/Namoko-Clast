@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "namokoai-portfolio",
+  "compatibility_date": "2026-12-12",
+  "pages_build_output_dir": "./dist",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "immersive-city-db",
+      "database_id": "f75e2800-b515-4043-887d-3c7ed4a3bced"
+    }
+  ]
+}
