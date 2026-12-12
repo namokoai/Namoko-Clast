@@ -91,3 +91,13 @@ test("Crawler files expose only the public portfolio entry", () => {
   assert.ok(sitemap.includes("https://namoko-clast.namoko-aiknowladge.workers.dev/"));
   assert.ok(!sitemap.includes("namokoai-portfolio.pages.dev"));
 });
+
+
+test("Hero includes working street and aerial camera controls", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(html.includes('data-view="street"'));
+  assert.ok(html.includes('data-view="aerial"'));
+  assert.ok(html.includes('data-view="reset"'));
+  assert.ok(html.includes('class="city-controls"'));
+  assert.ok(!html.includes('class="walk-pad-row walk-pad-height"'));
+});
