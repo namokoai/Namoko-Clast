@@ -43,20 +43,23 @@
           </div>
 
           <div class="hero-content">
-            <p class="eyebrow"><span class="live-dot"></span> A PORTFOLIO YOU CAN EXPLORE</p>
-            <h1 id="hero-title">Ideas take shape.<br /><span>Worlds come alive.</span></h1>
+            <p class="eyebrow"><span class="live-dot"></span> A LIVING PORTFOLIO · 3D CITY</p>
+            <h1 id="hero-title">A world built<br /><span>around ideas.</span></h1>
             <p class="hero-copy" id="hero-copy">A living digital space for work, experiments, and everything in between.</p>
             <div class="hero-actions">
-              <a class="button button-primary" href="#projects">Explore my work <span aria-hidden="true">↗</span></a>
-              <a class="button button-quiet" href="#about">Get to know me</a>
+              <a class="button button-primary" href="#projects">Explore selected work <span aria-hidden="true">↗</span></a>
+              <a class="button button-quiet" href="#about">Discover the story</a>
             </div>
           </div>
-            <div class="walk-pad-row walk-pad-height">
-              <button type="button" data-move="rise" aria-label="Move camera higher">＋</button>
-              <button type="button" data-move="descend" aria-label="Move camera lower">－</button>
+          <div class="city-controls" aria-label="City camera controls">
+            <p class="controls-hint"><span class="control-key">DRAG</span> to explore · Tap a building</p>
+            <div class="view-buttons" role="group" aria-label="Camera viewpoint">
+              <button class="view-button is-active" type="button" data-view="street" aria-pressed="true">Street</button>
+              <button class="view-button" type="button" data-view="aerial" aria-pressed="false">Aerial</button>
+              <button class="view-button" type="button" data-view="reset" aria-pressed="false">Reset</button>
             </div>
           </div>
-          <div class="city-status" id="city-status"><span class="status-dot"></span><span>INITIALIZING CITY</span></div>
+          <div class="city-status" id="city-status"><span class="status-dot"></span><span>PREPARING CITY</span></div>
           <a class="scroll-cue" href="#about"><span></span> SCROLL TO EXPLORE</a>
           <div class="city-tooltip" id="city-tooltip" role="status" aria-live="polite" hidden></div>
         </section>
