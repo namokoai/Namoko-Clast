@@ -249,6 +249,7 @@ function setupCity() {
   const status = byId("city-status");
   const tooltip = byId("city-tooltip");
   const canvas = byId("city-canvas");
+  const stage = byId("city-stage");
   const experience = byId("city-experience");
   const progressFill = byId("city-progress-fill");
   let city = null;
@@ -280,10 +281,12 @@ function setupCity() {
       if (cancelled) return;
       city = createCity(canvas, {
         onReady() {
-          status.innerHTML = '<span class="status-dot"></span><span>3D CITY READY · SCROLL TO EXPLORE</span>';
+          stage?.classList.add("is-3d-ready");
+          status.innerHTML = '<span class="status-dot"></span><span>360° PHOTO VIEW READY · DRAG TO ROTATE</span>';
         },
         onFallback() {
-          status.innerHTML = '<span class="status-dot status-dot-muted"></span><span>STATIC PREVIEW · WEBGL UNAVAILABLE</span>';
+          stage?.classList.remove("is-3d-ready");
+          status.innerHTML = '<span class="status-dot status-dot-muted"></span><span>REAL-PHOTO VIEW · STATIC MODE</span>';
         },
         onLandmark(landmark) {
           tooltip.hidden = false;
@@ -302,34 +305,12 @@ function setupCity() {
           city?.setView(button.dataset.view);
         });
       });
-      const activeMoveTimers = new Map();
-      document.querySelectorAll("[data-move]").forEach((button) => {
-        const direction = button.dataset.move;
-        const stopMoving = () => {
-          const timer = activeMoveTimers.get(button);
-          if (timer) window.clearInterval(timer);
-          activeMoveTimers.delete(button);
-        };
-        button.addEventListener("pointerdown", (event) => {
-          event.preventDefault();
-          stopMoving();
-          city?.move(direction);
-          const timer = window.setInterval(() => city?.move(direction), 110);
-          activeMoveTimers.set(button, timer);
-          button.setPointerCapture?.(event.pointerId);
-        });
-        ["pointerup", "pointercancel", "lostpointercapture", "pointerleave"].forEach((eventName) => {
-          button.addEventListener(eventName, stopMoving);
-        });
-      });
-      window.addEventListener("pagehide", () => {
-        activeMoveTimers.forEach((timer) => window.clearInterval(timer));
-        activeMoveTimers.clear();
-      }, { once: true });
+      // Camera interaction is handled directly by OrbitControls on the panorama canvas.
     } catch (error) {
       console.error("3D city initialization failed:", error);
       canvas.hidden = true;
-      status.innerHTML = '<span class="status-dot status-dot-muted"></span><span>STATIC PREVIEW · WEBGL UNAVAILABLE</span>';
+      stage?.classList.remove("is-3d-ready");
+      status.innerHTML = '<span class="status-dot status-dot-muted"></span><span>REAL-PHOTO VIEW · STATIC MODE</span>';
     }
   };
 
