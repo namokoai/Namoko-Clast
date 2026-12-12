@@ -7,7 +7,7 @@ export async function onRequest({ request, env, next }) {
   if (!privateApi) return next();
 
   const session = await getAdminSession(request, env);
-  if (!session) return json({ error: "Session expired. Please sign in again." }, 401);
+  if (!session) return json({ error: "Not found." }, 404);
 
   const response = await next();
   const headers = new Headers(response.headers);
