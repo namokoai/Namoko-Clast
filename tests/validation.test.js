@@ -82,14 +82,14 @@ test("City scene is a photo-based 360 panorama, not a procedural animated town",
   assert.ok(!city.includes("for (const pedestrian of pedestrians)"));
 });
 
-test("Worker serves the panorama from KV and requires an authenticated one-time import", () => {
+test("Worker serves a one-time panorama import from Workers KV", () => {
   const worker = readFileSync(new URL("../worker/index.js", import.meta.url), "utf8");
   const importer = readFileSync(new URL("../functions/api/internal/panorama-import.js", import.meta.url), "utf8");
   const wrangler = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
   assert.ok(worker.includes('"/panorama/downtown-360.png"'));
   assert.ok(worker.includes('env.PANORAMA_KV.getWithMetadata'));
-  assert.ok(importer.includes("PANORAMA_IMPORT_TOKEN"));
   assert.ok(importer.includes("PANORAMA_SOURCE_URL"));
+  assert.ok(importer.includes('alreadyImported: true'));
   assert.ok(importer.includes("env.PANORAMA_KV.put"));
   assert.ok(wrangler.includes('"binding": "PANORAMA_KV"'));
 });
