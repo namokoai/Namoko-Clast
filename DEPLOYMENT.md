@@ -1,137 +1,67 @@
-# Deployment and test guide
+# Namoko Clast — Cloudflare Worker deployment
 
-## A. GitHub Pages visual test
+This repository is prepared for a Cloudflare Worker with Static Assets. It is separate from the previous Pages project.
 
-The repository must be named exactly `khusussalwasaja-source.github.io` for the root URL `https://khusussalwasaja-source.github.io/`. It has already been renamed.
+## 1. Connect the repository
 
-1. Open repository **Settings → Pages**.
-2. Under **Build and deployment**, choose **GitHub Actions** as the source.
-3. Keep `main` as the default branch.
-4. Open the **Actions** tab and select **Deploy GitHub Pages Preview**.
-5. Wait for the workflow to complete, then open `https://khusussalwasaja-source.github.io/`.
+In Cloudflare, open **Workers & Pages → namoko-clast → Settings / Builds** and connect:
 
-The repository is public, which is required for GitHub Pages on GitHub Free personal accounts. GitHub Pages is a static host: it publishes `dist/` and does not run Cloudflare Pages Functions or provide D1/private secrets.
+- Repository: `namokoai/Namoko-Clast`
+- Branch: `main`
+- Build command: `npm install && VITE_TURNSTILE_SITE_KEY=<public-site-key> npm run build`
+- Deploy command: `npx wrangler deploy`
 
-### Turnstile on the GitHub Pages preview
+The Worker configuration is in `wrangler.jsonc`; its static assets directory is `dist`. Use the current Turnstile public site key created for the new Worker hostname.
 
-The GitHub Actions workflow builds with:
-- `VITE_SITE_MODE=github-pages`
-- Test sitekey: `1x00000000000000000000AA`
+## 2. D1 binding and scheduled cleanup
 
-This official Cloudflare test key always passes and is intended for testing only. GitHub Pages does not run Siteverify, so the Q&A submit button stays disabled and no message is sent or stored. The admin UI is also intentionally inactive on the static preview.
+The Wrangler configuration already declares the existing database binding:
 
-Never use test credentials in production. Never put a Turnstile secret in a GitHub Pages build.
-
-Official GitHub Pages references:
-- https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages
-- https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
-
-## B. Cloudflare Pages production
-
-After reviewing the visuals, connect this same GitHub repository to Cloudflare Pages:
-
-1. Cloudflare Dashboard → **Workers & Pages → Create → Pages → Connect to Git**.
-2. Select `khusussalwasaja-source/khusussalwasaja-source.github.io`.
-3. Production branch: `main`.
-4. Build command: `npm install && npm run build`.
-5. Build output directory: `dist`.
-6. Add build variable `VITE_SITE_MODE=cloudflare`.
-7. Add the real Turnstile sitekey as build variable `VITE_TURNSTILE_SITE_KEY`.
-8. Add D1 binding named `DB`.
-
-The `functions/` directory is processed by Cloudflare Pages, not GitHub Pages. The backend is available only on the Cloudflare deployment.
-
-## C. Create and bind D1
-
-From a terminal with Wrangler authenticated:
-
-```bash
-npx wrangler login
-npx wrangler d1 create immersive-city-db
-```
-
-Copy the returned database ID into both `wrangler.jsonc` and `wrangler.cleanup.toml`, replacing `REPLACE_WITH_D1_DATABASE_ID`.
-
-Apply the schema:
-
-```bash
-npx wrangler d1 execute immersive-city-db --remote --file=migrations/0001_initial.sql
-```
-
-In Pages project settings add a D1 database binding:
-- Variable name: `DB`
+- Binding: `DB`
 - Database: `immersive-city-db`
 
-## D. Configure production Turnstile
+It also configures the hourly cleanup Cron Trigger. The Worker removes only unpublished inbox messages older than seven days. Published answers remain.
 
-1. Create a Turnstile widget in Cloudflare for the actual production hostname (e.g. `your-project.pages.dev`).
-2. Set its sitekey as Pages **build** variable `VITE_TURNSTILE_SITE_KEY`.
-3. Set its secret key as encrypted Pages **runtime secret** `TURNSTILE_SECRET`.
-4. Set `TURNSTILE_HOSTNAME` to the exact production hostname.
-5. Confirm the sitekey and secret are from the same production widget.
+Do not run the old `wrangler.cleanup.toml` deployment. Cleanup now runs from the main Worker entrypoint.
 
-The sitekey is public and embedded in the browser bundle. The secret is private and must never use a `VITE_*` name or be committed. The browser receives a token; the Pages Function verifies it with Cloudflare Siteverify before writing a message to D1.
+## 3. Worker secrets and variables
 
-Official Cloudflare references:
-- https://developers.cloudflare.com/turnstile/get-started/
-- https://developers.cloudflare.com/turnstile/troubleshooting/testing/
-
-## E. Configure runtime secrets and variables
-
-Set these on the Cloudflare Pages project:
+Add these in the Worker settings:
 
 | Name | Type | Purpose |
 |---|---|---|
-| `TURNSTILE_SECRET` | Secret | Private Siteverify key |
-| `RATE_LIMIT_SALT` | Secret | Random long salt used to hash sender IPs |
-| `ADMIN_EMAIL` | Variable | Exact account email allowed into the private admin area |
-| `CF_ACCESS_TEAM_DOMAIN` | Variable | Access issuer, e.g. `https://your-team.cloudflareaccess.com` |
-| `CF_ACCESS_ADMIN_AUD` | Variable | Audience for the Access application protecting `/admin*` |
-| `CF_ACCESS_API_AUD` | Variable | Audience for the Access application protecting `/api/admin/*` |
-| `TURNSTILE_HOSTNAME` | Variable | Exact production site hostname |
+| `TURNSTILE_SECRET` | Secret | Server-side Turnstile verification |
+| `RATE_LIMIT_SALT` | Secret | Sender rate-limit hash salt |
+| `RESEND_API_KEY` | Secret | Email OTP delivery |
+| `OTP_PEPPER` | Secret | OTP hash pepper |
+| `TURNSTILE_HOSTNAME` | Variable | Exact new Worker hostname |
+| `RESEND_FROM` | Variable | Optional verified sender identity |
 
-Use encrypted secrets for `TURNSTILE_SECRET` and `RATE_LIMIT_SALT`. Never commit these values.
+The public site key is a build variable called `VITE_TURNSTILE_SITE_KEY`. Do not put private secrets into GitHub or any `VITE_*` variable.
 
-## F. Protect both admin page and admin API
+Pages secrets do not automatically transfer to a Worker. Set them on the Worker separately. The Cloudflare dashboard does not reveal a secret value after it has been saved, so use the secure original value when configuring the new Worker.
 
-Create two **Self-hosted** applications under Cloudflare Zero Trust → Access:
+## 4. Routes and indexability
 
-1. `your-project.pages.dev/admin*`
-2. `your-project.pages.dev/api/admin/*`
+- Public portfolio: `/`
+- Public answer archive: `/answers/`
+- OTP workspace: `/n7k4/`
+- Local editor: `/p9x4m/`
+- Public Q&A API: `/api/answers`, `/api/questions`
+- Private Q&A API: `/api/admin/*`
+- OTP API: `/api/auth/*`
 
-For each:
-- Add an Allow policy only for the exact email in `ADMIN_EMAIL`.
-- Do not add an Everyone allow rule.
-- Copy its Audience (AUD) tag into the matching Pages variable.
-- Use the same team domain in `CF_ACCESS_TEAM_DOMAIN`.
+The sitemap includes only the public homepage. The private pages use noindex metadata and API responses use `X-Robots-Tag: noindex, nofollow, noarchive`. These crawler instructions do not secure a route. The admin API still requires a valid server-side OTP session.
 
-The Pages middleware independently verifies the Access JWT signature, issuer, audience, and exact email, and fails closed if anything is missing. Protect preview deployments too or disable public preview access.
+## 5. Post-deploy checks
 
-## G. Scheduled inbox cleanup
+After the Worker has been deployed and `workers.dev` is enabled, verify:
 
-Pages Functions do not run the scheduled cleanup by themselves. After replacing the D1 database ID in `wrangler.cleanup.toml`, deploy the separate Worker:
+- `/robots.txt`
+- `/sitemap.xml`
+- `/`
+- `/answers/`
+- `/api/answers`
+- The OTP sign-in page at `/n7k4/`
 
-```bash
-npx wrangler deploy --config wrangler.cleanup.toml
-```
-
-It runs hourly and deletes only unpublished inbox messages older than seven days. Published answers stay in D1; the public API returns the latest 25.
-
-## H. Routes
-
-- Public feed: `GET /api/answers`
-- Anonymous question: `POST /api/questions`
-- Private inbox: `GET /api/admin/inbox`
-- Reply/publish: `POST /api/admin/reply`
-- Delete: `POST /api/admin/delete`
-- Admin UI: `/admin/`
-
-Only rows with `status = 'published'` are returned to the public feed.
-
-## I. Add portfolio data
-
-Edit `src/data/portfolio.js` for your real name, bio, story, and project cards. No personal portfolio details have been invented.
-
-## J. Current visual and device limits
-
-The city is a procedural Three.js scene, not yet a photorealistic hand-authored asset pack. It includes city blocks between roads, windows, street lamps, moving vehicles and pedestrians, click targets, and street/aerial navigation. Mobile devices use reduced scene density and render pixel ratio. Actual smoothness and thermal behavior still need to be checked on the target Android phone.
+Check Q&A submission and OTP delivery only after the new hostname is added to the Turnstile widget and Worker secrets are configured.
