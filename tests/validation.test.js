@@ -68,44 +68,47 @@ test("Portfolio exposes 360-degree photo camera controls, not movement overlays"
   assert.ok(!html.includes('data-move='));
 });
 
-test("City scene is a photo-based 360 panorama, not a procedural animated town", () => {
+test("City scene is a real-photo 360 panorama rendered on a 3D sphere", () => {
   const city = readFileSync(new URL("../src/city/city.js", import.meta.url), "utf8");
-  assert.ok(city.includes('PANORAMA_URL = "/panorama/downtown-360.png"'));
+  assert.ok(city.includes('PANORAMA_URL = "/panorama/downtown-360.webp"'));
   assert.ok(city.includes("new THREE.SphereGeometry(80, 128, 80)"));
   assert.ok(city.includes("new THREE.TextureLoader()"));
+  assert.ok(city.includes("texture.colorSpace = THREE.SRGBColorSpace"));
   assert.ok(city.includes("side: THREE.BackSide"));
   assert.ok(city.includes("new OrbitControls(camera, canvas)"));
   assert.ok(city.includes("setScrollProgress"));
+  assert.ok(city.includes("setView"));
   assert.ok(!city.includes("createParkedVehicle"));
   assert.ok(!city.includes("createBuildingDistrict"));
+  assert.ok(!city.includes("new Sky()"));
   assert.ok(!city.includes("for (const vehicle of vehicles)"));
   assert.ok(!city.includes("for (const pedestrian of pedestrians)"));
 });
 
-test("Worker serves a one-time panorama import from Workers KV", () => {
+test("Worker serves the original and UHD panorama from KV without temporary import routes", () => {
   const worker = readFileSync(new URL("../worker/index.js", import.meta.url), "utf8");
-  const importer = readFileSync(new URL("../functions/api/internal/panorama-import.js", import.meta.url), "utf8");
   const wrangler = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
   assert.ok(worker.includes('"/panorama/downtown-360.png"'));
+  assert.ok(worker.includes('"/panorama/downtown-360.webp"'));
   assert.ok(worker.includes('env.PANORAMA_KV.getWithMetadata'));
   assert.ok(wrangler.includes('"/panorama/*"'));
-  assert.ok(importer.includes("PANORAMA_SOURCE_URL"));
-  assert.ok(importer.includes('alreadyImported: true'));
-  assert.ok(importer.includes("env.PANORAMA_KV.put"));
   assert.ok(wrangler.includes('"binding": "PANORAMA_KV"'));
+  assert.ok(!worker.includes("panorama-import"));
+  assert.ok(!worker.includes("panorama-upscale"));
+  assert.ok(!wrangler.includes("PANORAMA_SOURCE_URL"));
+  assert.ok(!wrangler.includes("cloudfront.net"));
 });
 
-test("Temporary UHD panorama upload endpoint and 4K browser pipeline are wired", () => {
-  const worker = readFileSync(new URL("../worker/index.js", import.meta.url), "utf8");
-  const uploader = readFileSync(new URL("../functions/api/internal/panorama-upscale.js", import.meta.url), "utf8");
-  const page = readFileSync(new URL("../public/panorama-upscale.html", import.meta.url), "utf8");
-  assert.ok(worker.includes('"/panorama/downtown-360.webp"'));
-  assert.ok(worker.includes('"/api/internal/panorama-upscale"'));
-  assert.ok(uploader.includes("downtown-360.webp"));
-  assert.ok(uploader.includes("image/webp"));
-  assert.ok(page.includes("canvas.width = 3840"));
-  assert.ok(page.includes("canvas.height = 1920"));
-  assert.ok(page.includes('canvas.toBlob'));
+test("The production homepage uses the UHD panorama as the WebGL and static fallback source", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const city = readFileSync(new URL("../src/city/city.js", import.meta.url), "utf8");
+  assert.ok(html.includes('src="/panorama/downtown-360.webp"'));
+  assert.ok(city.includes('PANORAMA_URL = "/panorama/downtown-360.webp"'));
+  assert.ok(html.includes('data-view="street"'));
+  assert.ok(html.includes('data-view="left"'));
+  assert.ok(html.includes('data-view="right"'));
+  assert.ok(html.includes('data-view="reset"'));
+  assert.ok(!html.includes("panorama-upscale"));
 });
 
 test("Homepage uses a pinned scroll-driven city story with three cinematic chapters", () => {
@@ -145,7 +148,7 @@ test("Crawler files expose only the public portfolio entry", () => {
 
 test("Hero exposes street-level 360 photo camera controls", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes('src="/panorama/downtown-360.png"'));
+  assert.ok(html.includes('src="/panorama/downtown-360.webp"'));
   assert.ok(html.includes('<canvas id="city-canvas"'));
   assert.ok(html.includes('data-view="street"'));
   assert.ok(html.includes('data-view="left"'));
