@@ -35,21 +35,26 @@
       <main id="main-content">
         <section class="city-experience" id="city-experience" aria-label="Namoko Clast cinematic city experience">
           <div class="city-stage" id="city-stage">
-            <div class="skyline-fallback" aria-hidden="true">
-              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-            </div>
-            <canvas id="city-canvas" aria-label="High-detail 3D city scene. Scroll through the cinematic views or drag to look around."></canvas>
+            <img
+              id="city-fallback-photo"
+              class="city-photo-fallback"
+              src="/panorama/downtown-360.webp"
+              alt="Photorealistic panoramic view of a small-town main street."
+              fetchpriority="high"
+            />
+            <canvas id="city-canvas" aria-label="Interactive 360-degree photo panorama. Drag to rotate the camera and pinch to zoom."></canvas>
             <div class="city-vignette" aria-hidden="true"></div>
             <div class="city-grid-overlay" aria-hidden="true"></div>
             <div class="city-stage-meta" aria-hidden="true">
               <span>FIELD STUDY / 001</span>
-              <span>AN EXPLORABLE DIGITAL PLACE</span>
+              <span>360° PHOTOGRAPHIC CITY VIEW</span>
             </div>
             <div class="city-controls" aria-label="City camera controls">
-              <p class="controls-hint"><span class="control-key">DRAG</span> look around · Scroll for the story</p>
+              <p class="controls-hint"><span class="control-key">DRAG</span> rotate 360° · Scroll to change view</p>
               <div class="view-buttons" role="group" aria-label="Camera viewpoint">
                 <button class="view-button is-active" type="button" data-view="street" aria-pressed="true">Street</button>
-                <button class="view-button" type="button" data-view="aerial" aria-pressed="false">Aerial</button>
+                <button class="view-button" type="button" data-view="left" aria-pressed="false">Left</button>
+                <button class="view-button" type="button" data-view="right" aria-pressed="false">Right</button>
                 <button class="view-button" type="button" data-view="reset" aria-pressed="false">Reset</button>
               </div>
             </div>
@@ -77,7 +82,7 @@
               <div class="chapter-content chapter-copy">
                 <p class="eyebrow">02 / TAKE A CLOSER LOOK</p>
                 <h2>Every street<br />holds a <em>story.</em></h2>
-                <p>Move through the scene at your own pace. The city stays still; the perspective changes with you.</p>
+                <p>The street is a high-resolution 360° photograph. Drag to look around, or let the scroll guide the camera through the view.</p>
                 <div class="chapter-footnote"><span>DETAIL / 02</span><span>CAMERA PATH · STREET LEVEL</span></div>
               </div>
               <span class="chapter-marker" aria-hidden="true">02</span>
