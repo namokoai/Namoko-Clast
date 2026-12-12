@@ -21,7 +21,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Check API handlers and Worker syntax
-        run: find functions workers worker -name '*.js' -print0 | xargs -0 -n1 node --check
+        run: find functions worker -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Validate D1 migration
         run: |
           python3 - <<'PY'
