@@ -1221,3 +1221,22 @@ body { background: var(--bg); color: var(--text); font-family: var(--font-body);
   .view-buttons { gap: 1px; }
   .view-button { min-width: 41px; padding: 8px 5px; font-size: 7px; }
 }
+
+/* Final photographic scene tuning */
+.city-stage { background: #82b4d4; }
+.city-photo-fallback { object-fit: cover; object-position: center; }
+.city-stage::after {
+  background:
+    linear-gradient(90deg, rgba(25, 34, 30, .22) 0%, rgba(25, 34, 30, .07) 36%, transparent 76%),
+    linear-gradient(0deg, rgba(25, 34, 30, .13), transparent 42%);
+}
+.city-vignette {
+  background:
+    linear-gradient(90deg, rgba(7, 11, 10, .18) 0%, rgba(7, 11, 10, .07) 33%, transparent 72%),
+    linear-gradient(0deg, rgba(7, 11, 10, .14), transparent 30%, transparent 78%, rgba(7, 11, 10, .07));
+  box-shadow: inset 0 0 90px rgba(5, 8, 7, .06);
+}
+.city-grid-overlay { opacity: .012; }
+@media (prefers-reduced-motion: reduce) {
+  .city-photo-fallback { transition: none; }
+}
