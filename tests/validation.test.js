@@ -57,10 +57,13 @@ test("Turnstile token survives a callback that fires before the app module", () 
   assert.ok(js.includes('window.__portfolioTurnstileToken || ""'));
 });
 
-test("Portfolio main page does not render non-functional movement overlays", () => {
+test("Portfolio exposes only working camera controls, not movement overlays", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(!html.includes('class="city-controls"'));
+  assert.ok(html.includes('data-view="street"'));
+  assert.ok(html.includes('data-view="aerial"'));
+  assert.ok(html.includes('data-view="reset"'));
   assert.ok(!html.includes('class="walk-pad"'));
+  assert.ok(!html.includes('data-move='));
 });
 
 test("City scene includes modeled storefronts, textured asphalt and a pedestrian crossing", () => {
