@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Sky } from "three/addons/objects/Sky.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -24,76 +25,71 @@ function makeBox(geometry, material, parent, position, scale, options = {}) {
   return mesh;
 }
 
-function createVehicle(scene, random, index) {
+function createParkedVehicle(scene, x, z, color, rotation = 0) {
   const group = new THREE.Group();
-  const bus = index % 9 === 0;
-  const length = bus ? 7.2 : 3.8 + random() * 0.8;
-  const width = bus ? 2.15 : 1.85;
-  const bodyMaterial = new THREE.MeshStandardMaterial({
-    color: [0xe8dfcf, 0x73806f, 0xb97658, 0x414541, 0xc4a77e][index % 5],
-    metalness: 0.48,
-    roughness: 0.34
+  const bodyMaterial = new THREE.MeshPhysicalMaterial({
+    color, metalness: 0.28, roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.22
   });
   const glassMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0x162a3c, metalness: 0.42, roughness: 0.18, clearcoat: 0.7
+    color: 0x263b47, metalness: 0.22, roughness: 0.16, clearcoat: 0.9
   });
-  const darkMaterial = new THREE.MeshStandardMaterial({ color: 0x10151b, roughness: 0.8 });
-  makeBox(new THREE.BoxGeometry(1, 1, 1), bodyMaterial, group, [0, 0.72, 0], [length, 0.82, width]);
-  makeBox(new THREE.BoxGeometry(1, 1, 1), glassMaterial, group, [-0.2, 1.25, 0], [length * 0.46, 0.48, width * 0.88]);
-  const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.18, 10);
-  const wheelMeshes = [];
-  for (const x of [-length * 0.31, length * 0.31]) {
-    for (const z of [-width * 0.49, width * 0.49]) {
-      const wheel = new THREE.Mesh(wheelGeo, darkMaterial);
-      wheel.rotation.x = Math.PI / 2;
-      wheel.position.set(x, 0.36, z);
+  const lampMaterial = new THREE.MeshStandardMaterial({ color: 0xffe4bf, emissive: 0xe6b878, emissiveIntensity: 0.18 });
+  const rearLampMaterial = new THREE.MeshStandardMaterial({ color: 0x8c3730, roughness: 0.4 });
+
+  const body = new THREE.Mesh(new RoundedBoxGeometry(2.02, 0.78, 4.45, 5, 0.22), bodyMaterial);
+  body.position.y = 0.72;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  group.add(body);
+
+  const cabin = new THREE.Mesh(new RoundedBoxGeometry(1.68, 0.76, 2.18, 5, 0.22), bodyMaterial);
+  cabin.position.set(0, 1.32, -0.22);
+  cabin.castShadow = true;
+  group.add(cabin);
+
+  const windscreen = new THREE.Mesh(new RoundedBoxGeometry(1.46, 0.55, 0.08, 3, 0.06), glassMaterial);
+  windscreen.position.set(0, 1.35, 0.92);
+  windscreen.rotation.x = -0.17;
+  group.add(windscreen);
+  const rearGlass = new THREE.Mesh(new RoundedBoxGeometry(1.42, 0.48, 0.08, 3, 0.06), glassMaterial);
+  rearGlass.position.set(0, 1.34, -1.34);
+  rearGlass.rotation.x = 0.16;
+  group.add(rearGlass);
+
+  const wheelGeometry = new THREE.CylinderGeometry(0.34, 0.34, 0.22, 20);
+  const wheelMaterial = new THREE.MeshStandardMaterial({ color: 0x171a1b, roughness: 0.88 });
+  const hubMaterial = new THREE.MeshStandardMaterial({ color: 0xb7b5ad, metalness: 0.82, roughness: 0.32 });
+  for (const side of [-1, 1]) {
+    for (const end of [-1, 1]) {
+      const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(side * 0.98, 0.39, end * 1.42);
+      wheel.castShadow = true;
       group.add(wheel);
-      wheelMeshes.push(wheel);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.235, 16), hubMaterial);
+      hub.rotation.z = Math.PI / 2;
+      hub.position.copy(wheel.position);
+      hub.position.x += side * 0.02;
+      group.add(hub);
     }
   }
-  const lampMaterial = new THREE.MeshBasicMaterial({ color: 0xffdba2 });
-  for (const z of [-0.55, 0.55]) {
-    makeBox(new THREE.BoxGeometry(0.12, 0.12, 0.12), lampMaterial, group, [length * 0.5, 0.8, z], [1, 1, 1]);
-  }
-  group.userData = {
-    axis: index % 2 === 0 ? "x" : "z",
-    lane: (index % 4 < 2 ? -1 : 1) * 3.4,
-    direction: index % 4 < 2 ? 1 : -1,
-    speed: (bus ? 8 : 12) + random() * 8,
-    bound: 188,
-    offset: -188 + random() * 376,
-    laneIndex: index,
-    wheels: wheelMeshes
-  };
-  group.position.y = 0;
-  scene.add(group);
-  return group;
-}
-
-function createPedestrian(scene, random, index) {
-  const group = new THREE.Group();
-  const coat = new THREE.MeshStandardMaterial({
-    color: [0x65715e, 0xb9795d, 0xc9b99e, 0x4a4d46, 0x8b9782][index % 5],
-    roughness: 0.86
-  });
-  const skin = new THREE.MeshStandardMaterial({ color: 0xb98567, roughness: 0.9 });
-  const legs = new THREE.MeshStandardMaterial({ color: 0x222a36, roughness: 0.9 });
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.55, 3, 6), coat);
-  torso.position.y = 1.0;
-  group.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 7), skin);
-  head.position.y = 1.47;
-  group.add(head);
-  const legGeo = new THREE.CylinderGeometry(0.07, 0.08, 0.55, 6);
-  const legPivots = [];
   for (const side of [-1, 1]) {
-    const pivot = new THREE.Group(); pivot.position.set(side * 0.12, 0.64, 0);
-    const leg = new THREE.Mesh(legGeo, legs); leg.position.y = -0.27; pivot.add(leg); group.add(pivot); legPivots.push(pivot);
+    const headlamp = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.16, 0.07, 3, 0.04), lampMaterial);
+    headlamp.position.set(side * 0.63, 0.83, 2.23);
+    group.add(headlamp);
+    const tailLamp = new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.14, 0.07, 3, 0.04), rearLampMaterial);
+    tailLamp.position.set(side * 0.65, 0.82, -2.23);
+    group.add(tailLamp);
+    const mirror = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.14, 0.32, 3, 0.04), bodyMaterial);
+    mirror.position.set(side * 0.94, 1.3, 0.62);
+    group.add(mirror);
   }
-  const lane = (index % 4 < 2 ? -1 : 1) * 10;
-  const axis = index % 2 === 0 ? "x" : "z";
-  group.userData = { axis, lane, offset: random() * 360 - 180, direction: index % 3 === 0 ? -1 : 1, speed: 0.65 + random() * 0.55, legPivots, phase: random() * Math.PI * 2 };
-  group.position.set(axis === "x" ? group.userData.offset : lane, 0, axis === "z" ? group.userData.offset : lane);
+
+  group.position.set(x, 0, z);
+  group.rotation.y = rotation;
+  group.traverse((node) => {
+    if (node.isMesh) node.castShadow = true;
+  });
   scene.add(group);
   return group;
 }
@@ -352,6 +348,52 @@ function createBuildingDistrict(scene, random, lowPower = false) {
         }));
         scene.add(gable);
 
+        // Stone cornices and corner pilasters catch the low afternoon sun.
+        const trimMaterial = new THREE.MeshStandardMaterial({
+          color: [0xe6d8c1, 0xd5c4a9, 0xb7a58c][Math.floor(random() * 3)],
+          roughness: 0.84
+        });
+        for (const cornerX of [-1, 1]) {
+          for (const cornerZ of [-1, 1]) {
+            const pilaster = new THREE.Mesh(
+              new THREE.BoxGeometry(0.24, height - 0.6, 0.24),
+              trimMaterial
+            );
+            pilaster.position.set(
+              bx + cornerX * (width / 2 - 0.18),
+              height / 2,
+              bz + cornerZ * (depth / 2 - 0.18)
+            );
+            pilaster.castShadow = true;
+            scene.add(pilaster);
+          }
+        }
+        const cornice = new THREE.Mesh(
+          new THREE.BoxGeometry(width + 0.56, 0.28, depth + 0.56),
+          trimMaterial
+        );
+        cornice.position.set(bx, height - 0.25, bz);
+        cornice.castShadow = true;
+        scene.add(cornice);
+
+        if (height > 14 && random() > 0.48) {
+          const balconyMaterial = new THREE.MeshStandardMaterial({
+            color: 0x554d44, metalness: 0.42, roughness: 0.58
+          });
+          const balcony = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 0.82), trimMaterial);
+          balcony.position.set(bx, 5.2, frontZ + 0.42);
+          balcony.castShadow = true;
+          scene.add(balcony);
+          for (const railX of [-1.3, 0, 1.3]) {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.72, 0.07), balconyMaterial);
+            post.position.set(bx + railX, 5.63, frontZ + 0.77);
+            scene.add(post);
+          }
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.07, 0.07), balconyMaterial);
+          rail.position.set(bx, 5.94, frontZ + 0.77);
+          scene.add(rail);
+        }
+
         if (random() > 0.62) {
           const chimney = new THREE.Mesh(
             new THREE.BoxGeometry(0.72, 1.8 + random(), 0.72),
@@ -408,11 +450,11 @@ function createRoadNetwork(scene) {
   const lanePaint = new THREE.MeshStandardMaterial({ color: 0xe5d6b8, roughness: 0.84 });
   // A subtle procedural asphalt grain keeps the road from reading as a flat vector strip.
   const asphaltCanvas = document.createElement("canvas");
-  asphaltCanvas.width = asphaltCanvas.height = 256;
+  asphaltCanvas.width = asphaltCanvas.height = 512;
   const asphaltContext = asphaltCanvas.getContext("2d");
   asphaltContext.fillStyle = "#4a4841";
   asphaltContext.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 5200; i++) {
+  for (let i = 0; i < 16000; i++) {
     const shade = 55 + Math.floor(Math.random() * 45);
     asphaltContext.fillStyle = `rgba(${shade},${shade},${shade - 4},${Math.random() * 0.12})`;
     const size = Math.random() * 2 + 0.4;
@@ -639,8 +681,18 @@ export function createCity(canvas, callbacks = {}) {
   addStreetFurniture(scene, shared);
   addStreetTrees(scene, random, lowPower);
 
-  // Keep the architecture still: no looping traffic, walking cycles, or moving props.
-  // Visitors explore by changing the camera, not by watching a constant animation.
+  // A few parked cars add scale to the street without turning the city into an animation.
+  const parkedCars = [
+    [-10.2, -15.8, 0xe5dfd2],
+    [10.2, -7.2, 0x677a70],
+    [-10.2, 8.2, 0xb36f56],
+    [10.2, 17.1, 0x424a4a]
+  ];
+  parkedCars.forEach(([x, z, color], index) => createParkedVehicle(
+    scene, x, z, color, index % 2 ? Math.PI : 0
+  ));
+
+  // No moving traffic or walking cycles; only the camera responds to visitors.
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
