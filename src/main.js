@@ -33,8 +33,8 @@ async function renderPortfolio() {
 
   const content = activePortfolio;
   document.title = content.name === "YOUR NAME"
-    ? "[Your Name] — Immersive City Portfolio"
-    : `${content.name} — Immersive Portfolio`;
+    ? "Namoko Clast — A Cinematic City Portfolio"
+    : `${content.name} — Namoko Clast Portfolio`;
   byId("brand-name").innerHTML = `${escapeHtml(content.name)}<span class="brand-dot">.</span>`;
   byId("footer-name").innerHTML = `${escapeHtml(content.name)}<span class="brand-dot">.</span>`;
   byId("hero-copy").textContent = content.heroCopy;
@@ -249,9 +249,28 @@ function setupCity() {
   const status = byId("city-status");
   const tooltip = byId("city-tooltip");
   const canvas = byId("city-canvas");
+  const experience = byId("city-experience");
+  const progressFill = byId("city-progress-fill");
   let city = null;
   let cancelled = false;
   let idleHandle = null;
+  let scrollFrame = 0;
+
+  const syncScrollCamera = () => {
+    scrollFrame = 0;
+    if (!experience) return;
+    const scrollable = Math.max(1, experience.offsetHeight - window.innerHeight);
+    const traveled = Math.max(0, -experience.getBoundingClientRect().top);
+    const progress = Math.max(0, Math.min(1, traveled / scrollable));
+    progressFill?.style.setProperty("transform", `scaleX(${progress})`);
+    city?.setScrollProgress?.(progress);
+  };
+  const queueScrollCamera = () => {
+    if (scrollFrame) return;
+    scrollFrame = window.requestAnimationFrame(syncScrollCamera);
+  };
+  window.addEventListener("scroll", queueScrollCamera, { passive: true });
+  window.addEventListener("resize", queueScrollCamera, { passive: true });
   status.innerHTML = '<span class="status-dot"></span><span>PREPARING CITY ENGINE</span>';
 
   const startCity = async () => {
@@ -261,10 +280,10 @@ function setupCity() {
       if (cancelled) return;
       city = createCity(canvas, {
         onReady() {
-          status.innerHTML = '<span class="status-dot"></span><span>CITY ONLINE · DRAG TO EXPLORE</span>';
+          status.innerHTML = '<span class="status-dot"></span><span>3D CITY READY · SCROLL TO EXPLORE</span>';
         },
         onFallback() {
-          status.innerHTML = '<span class="status-dot status-dot-muted"></span><span>2D FALLBACK VIEW</span>';
+          status.innerHTML = '<span class="status-dot status-dot-muted"></span><span>STATIC PREVIEW · WEBGL UNAVAILABLE</span>';
         },
         onLandmark(landmark) {
           tooltip.hidden = false;
@@ -272,6 +291,7 @@ function setupCity() {
           window.setTimeout(() => { tooltip.hidden = true; }, 4200);
         }
       });
+      syncScrollCamera();
       document.querySelectorAll("[data-view]").forEach((button) => {
         button.addEventListener("click", () => {
           document.querySelectorAll("[data-view]").forEach((item) => {
@@ -309,7 +329,7 @@ function setupCity() {
     } catch (error) {
       console.error("3D city initialization failed:", error);
       canvas.hidden = true;
-      status.innerHTML = '<span class="status-dot status-dot-muted"></span><span>2D FALLBACK VIEW</span>';
+      status.innerHTML = '<span class="status-dot status-dot-muted"></span><span>STATIC PREVIEW · WEBGL UNAVAILABLE</span>';
     }
   };
 
@@ -321,6 +341,9 @@ function setupCity() {
 
   window.addEventListener("pagehide", () => {
     cancelled = true;
+    if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
+    window.removeEventListener("scroll", queueScrollCamera);
+    window.removeEventListener("resize", queueScrollCamera);
     if (city) city.dispose();
     if (idleHandle !== null) {
       window.cancelIdleCallback?.(idleHandle);
