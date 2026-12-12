@@ -4,6 +4,10 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-12-12",
   "workers_dev": true,
+  "vars": {
+    "TURNSTILE_HOSTNAME": "namoko-clast.namoko-aiknowladge.workers.dev",
+    "RESEND_FROM": "Namoko Portfolio <onboarding@resend.dev>"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
