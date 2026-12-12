@@ -20,8 +20,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: Check Pages Functions and Worker syntax
-        run: find functions workers -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Check API handlers and Worker syntax
+        run: find functions workers worker -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Validate D1 migration
         run: |
           python3 - <<'PY'
