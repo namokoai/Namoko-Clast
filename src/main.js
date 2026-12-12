@@ -274,7 +274,11 @@ function setupCity() {
       });
       document.querySelectorAll("[data-view]").forEach((button) => {
         button.addEventListener("click", () => {
-          document.querySelectorAll("[data-view]").forEach((item) => item.classList.toggle("is-active", item === button));
+          document.querySelectorAll("[data-view]").forEach((item) => {
+            const active = item === button;
+            item.classList.toggle("is-active", active);
+            item.setAttribute("aria-pressed", String(active));
+          });
           city?.setView(button.dataset.view);
         });
       });
