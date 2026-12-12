@@ -113,17 +113,131 @@ function addStreetFurniture(scene, shared) {
   }
 }
 
+function createFacadeMaterial(baseColor, style, random) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const context = canvas.getContext("2d");
+  const rgb = new THREE.Color(baseColor);
+  const hex = (color) => `#${color.getHexString()}`;
+  context.fillStyle = hex(rgb);
+  context.fillRect(0, 0, 512, 512);
+
+  if (style === "brick") {
+    const mortar = "#d0c2ae";
+    const brickHeight = 24;
+    for (let row = 0; row < 22; row++) {
+      const offset = row % 2 ? -32 : 0;
+      for (let x = offset; x < 560; x += 64) {
+        const variation = 0.88 + random() * 0.22;
+        const brickColor = rgb.clone().multiplyScalar(variation);
+        context.fillStyle = hex(brickColor);
+        context.fillRect(x + 1, row * brickHeight + 1, 62, brickHeight - 2);
+        context.fillStyle = "rgba(255,238,216,.08)";
+        context.fillRect(x + 2, row * brickHeight + 2, 60, 2);
+      }
+    }
+    context.strokeStyle = mortar;
+    context.lineWidth = 2;
+    for (let row = 0; row <= 22; row++) {
+      context.beginPath(); context.moveTo(0, row * brickHeight); context.lineTo(512, row * brickHeight); context.stroke();
+    }
+    for (let row = 0; row < 22; row++) {
+      const offset = row % 2 ? 32 : 0;
+      for (let x = offset; x < 560; x += 64) {
+        context.beginPath(); context.moveTo(x, row * brickHeight); context.lineTo(x, (row + 1) * brickHeight); context.stroke();
+      }
+    }
+  } else if (style === "stone") {
+    for (let row = 0; row < 8; row++) {
+      const height = 64;
+      let x = row % 2 ? -48 : 0;
+      while (x < 560) {
+        const width = 80 + Math.floor(random() * 54);
+        const shade = 0.92 + random() * 0.16;
+        context.fillStyle = hex(rgb.clone().multiplyScalar(shade));
+        context.fillRect(x + 2, row * height + 2, width - 4, height - 4);
+        x += width;
+      }
+    }
+    context.strokeStyle = "rgba(91,78,63,.34)";
+    context.lineWidth = 3;
+    for (let row = 0; row <= 8; row++) {
+      context.beginPath(); context.moveTo(0, row * 64); context.lineTo(512, row * 64); context.stroke();
+    }
+  }
+
+  for (let i = 0; i < 9000; i++) {
+    const shade = random() > 0.5 ? 255 : 20;
+    context.fillStyle = `rgba(${shade},${shade},${shade},${random() * 0.035})`;
+    context.fillRect(random() * 512, random() * 512, 1.5, 1.5);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2, 2);
+  texture.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({
+    map: texture,
+    bumpMap: texture,
+    bumpScale: style === "brick" ? 0.055 : 0.025,
+    roughness: 0.9,
+    metalness: 0.02
+  });
+}
+
+function createRoofMaterial(baseColor, random) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const context = canvas.getContext("2d");
+  context.fillStyle = baseColor;
+  context.fillRect(0, 0, 256, 256);
+  for (let row = 0; row < 16; row++) {
+    const offset = row % 2 ? -16 : 0;
+    for (let x = offset; x < 272; x += 32) {
+      const light = random() > 0.5 ? 12 : -10;
+      context.fillStyle = `rgba(${light > 0 ? 255 : 0},${light > 0 ? 255 : 0},${light > 0 ? 255 : 0},.08)`;
+      context.fillRect(x + 1, row * 16 + 1, 30, 14);
+      context.strokeStyle = "rgba(31,35,34,.28)";
+      context.lineWidth = 1;
+      context.strokeRect(x + 1, row * 16 + 1, 30, 14);
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2, 2);
+  texture.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({ map: texture, bumpMap: texture, bumpScale: 0.035, roughness: 0.94 });
+}
+
 function createBuildingDistrict(scene, random, lowPower = false) {
-  const buildingMaterial = new THREE.MeshStandardMaterial({ color: 0xc9b99f, metalness: 0.12, roughness: 0.78 });
+  const facadeMaterials = [
+    createFacadeMaterial(0xa86550, "brick", random),
+    createFacadeMaterial(0xd8cbb7, "stone", random),
+    createFacadeMaterial(0xcdbb9f, "plaster", random),
+    createFacadeMaterial(0xb5bba5, "plaster", random),
+    createFacadeMaterial(0xa9a79d, "stone", random)
+  ];
+  const roofMaterials = [
+    createRoofMaterial("#655c50", random),
+    createRoofMaterial("#75594f", random),
+    createRoofMaterial("#58605e", random)
+  ];
   const windowGeometry = new THREE.BoxGeometry(1, 1, 1);
-  const windowMaterial = new THREE.MeshStandardMaterial({
-    color: 0xb38f61,
-    emissive: 0x60472c,
-    emissiveIntensity: 0.34,
-    metalness: 0.18,
-    roughness: 0.34
+  const windowFrameMaterial = new THREE.MeshStandardMaterial({ color: 0x594638, roughness: 0.78 });
+  const windowMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0x64777a,
+    emissive: 0x252a26,
+    emissiveIntensity: 0.08,
+    metalness: 0.14,
+    roughness: 0.24,
+    clearcoat: 0.35
   });
   const maxWindows = lowPower ? 5500 : 15000;
+  const windowFrameInstances = new THREE.InstancedMesh(windowGeometry, windowFrameMaterial, maxWindows);
   const windowInstances = new THREE.InstancedMesh(windowGeometry, windowMaterial, maxWindows);
   windowInstances.instanceMatrix.setUsage(THREE.StaticDrawUsage);
   const dummy = new THREE.Object3D();
@@ -144,14 +258,13 @@ function createBuildingDistrict(scene, random, lowPower = false) {
       const centerZ = gz * 42 + 21 + (random() - 0.5) * 2;
       const buildingTotal = lowPower ? 1 + Math.floor(random() * 2) : 2 + Math.floor(random() * 3);
       for (let b = 0; b < buildingTotal; b++) {
-        const width = 7 + random() * 8;
-        const depth = 7 + random() * 8;
-        const height = 10 + Math.pow(random(), 0.62) * 42;
+        const width = 8 + random() * 8;
+        const depth = 8 + random() * 7;
+        const height = 8.5 + random() * (lowPower ? 10 : 16);
         const bx = centerX + (random() - 0.5) * 8;
         const bz = centerZ + (random() - 0.5) * 8;
-        const palette = [0xe0d3bf, 0xc8b79f, 0xb6a28b, 0xd9c8b2, 0x9e9a86, 0xb5bda5];
-        buildingMaterial.color.setHex(palette[Math.floor(random() * palette.length)]);
-        const building = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), buildingMaterial.clone());
+        const facadeMaterial = facadeMaterials[Math.floor(random() * facadeMaterials.length)];
+        const building = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), facadeMaterial);
         building.position.set(bx, height / 2, bz);
         building.userData.landmark = landmarks.find((point) => Math.hypot(point.x - bx, point.z - bz) < 12) || {
           title: "City district",
@@ -196,15 +309,49 @@ function createBuildingDistrict(scene, random, lowPower = false) {
         fascia.position.set(bx, 3.38, frontZ + 0.04);
         scene.add(fascia);
 
-        // Thin roof edge and rooftop utility blocks add depth without heavy asset costs.
-        const roofMaterial = new THREE.MeshStandardMaterial({ color: 0x686052, metalness: 0.22, roughness: 0.72 });
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.18, 0.22, depth + 0.18), roofMaterial);
-        roof.position.set(bx, height + 0.11, bz);
-        scene.add(roof);
-        if (random() > 0.38) {
-          const utility = new THREE.Mesh(new THREE.BoxGeometry(width * 0.34, 1.1 + random() * 1.5, depth * 0.3), roofMaterial);
-          utility.position.set(bx + width * 0.12, height + 0.7, bz - depth * 0.1);
-          scene.add(utility);
+        // Pitched tiled roofs and end gables give the blocks a lived-in small-town silhouette.
+        const roofMaterial = roofMaterials[Math.floor(random() * roofMaterials.length)];
+        const roofRise = clamp(depth * 0.24, 1.8, 3.4);
+        const roofLength = Math.hypot(depth / 2, roofRise);
+        const roofAngle = Math.atan2(roofRise, depth / 2);
+        const frontRoof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.35, 0.22, roofLength), roofMaterial);
+        frontRoof.position.set(bx, height + roofRise / 2, bz + depth / 4);
+        frontRoof.rotation.x = roofAngle;
+        scene.add(frontRoof);
+        const rearRoof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.35, 0.22, roofLength), roofMaterial);
+        rearRoof.position.set(bx, height + roofRise / 2, bz - depth / 4);
+        rearRoof.rotation.x = -roofAngle;
+        scene.add(rearRoof);
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(width + 0.42, 0.28, 0.28), roofMaterial);
+        ridge.position.set(bx, height + roofRise, bz);
+        scene.add(ridge);
+
+        const gableGeometry = new THREE.BufferGeometry();
+        gableGeometry.setAttribute("position", new THREE.Float32BufferAttribute([
+          bx - width / 2, height, bz + depth / 2 + 0.025,
+          bx + width / 2, height, bz + depth / 2 + 0.025,
+          bx, height + roofRise, bz + depth / 2 + 0.025,
+          bx - width / 2, height, bz - depth / 2 - 0.025,
+          bx, height + roofRise, bz - depth / 2 - 0.025,
+          bx + width / 2, height, bz - depth / 2 - 0.025
+        ], 3));
+        gableGeometry.setIndex([0, 2, 1, 3, 4, 5]);
+        gableGeometry.computeVertexNormals();
+        const gable = new THREE.Mesh(gableGeometry, new THREE.MeshStandardMaterial({
+          color: facadeMaterial.color || 0xd0c0a4,
+          map: facadeMaterial.map || null,
+          roughness: 0.9,
+          side: THREE.DoubleSide
+        }));
+        scene.add(gable);
+
+        if (random() > 0.62) {
+          const chimney = new THREE.Mesh(
+            new THREE.BoxGeometry(0.72, 1.8 + random(), 0.72),
+            new THREE.MeshStandardMaterial({ color: 0x8d7463, roughness: 0.92 })
+          );
+          chimney.position.set(bx + width * 0.22, height + roofRise + 0.65, bz - depth * 0.18);
+          scene.add(chimney);
         }
 
         const columnsX = clamp(Math.floor(width / 2.25), 2, 6);
@@ -223,11 +370,17 @@ function createBuildingDistrict(scene, random, lowPower = false) {
               const along = (col - (side.columns - 1) / 2) * (side.columns > 4 ? 2 : 2.3);
               dummy.position.set(
                 bx + side.x + (Math.abs(side.x) > 0 ? 0 : along),
-                floor * 2.65,
+                floor * 2.45,
                 bz + side.z + (Math.abs(side.z) > 0 ? 0 : along)
               );
               dummy.rotation.set(0, side.rotation, 0);
-              dummy.scale.set(1.05, 1.35, 0.09);
+              dummy.scale.set(1.18, 1.52, 0.15);
+              dummy.updateMatrix();
+              windowFrameInstances.setMatrixAt(windowCount, dummy.matrix);
+
+              dummy.position.x += side.x * 0.085;
+              dummy.position.z += side.z * 0.085;
+              dummy.scale.set(0.88, 1.2, 0.07);
               dummy.updateMatrix();
               windowInstances.setMatrixAt(windowCount++, dummy.matrix);
             }
@@ -236,8 +389,9 @@ function createBuildingDistrict(scene, random, lowPower = false) {
       }
     }
   }
+  windowFrameInstances.count = windowCount;
   windowInstances.count = windowCount;
-  scene.add(windowInstances);
+  scene.add(windowFrameInstances, windowInstances);
   return buildingMeshes;
 }
 
@@ -341,33 +495,44 @@ function createRoadNetwork(scene) {
 }
 function addStreetTrees(scene, random, lowPower = false) {
   const count = lowPower ? 28 : 56;
-  const trunkGeometry = new THREE.CylinderGeometry(0.16, 0.24, 2.8, 5);
-  const crownGeometry = new THREE.SphereGeometry(1, 7, 6);
-  const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x76614c, roughness: 0.92 });
-  const crownMaterial = new THREE.MeshStandardMaterial({ color: 0x78866b, roughness: 0.88 });
+  const trunkGeometry = new THREE.CylinderGeometry(0.16, 0.24, 2.8, 6);
+  const crownGeometry = new THREE.IcosahedronGeometry(1, 1);
+  const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x76614c, roughness: 0.94 });
+  const crownMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
   const trunks = new THREE.InstancedMesh(trunkGeometry, trunkMaterial, count);
-  const crowns = new THREE.InstancedMesh(crownGeometry, crownMaterial, count);
+  const crowns = new THREE.InstancedMesh(crownGeometry, crownMaterial, count * 3);
   const marker = new THREE.Object3D();
   let placed = 0;
   for (let lane = -168; lane <= 168 && placed < count; lane += 42) {
     for (const side of [-1, 1]) {
       for (let along = -168; along <= 168 && placed < count; along += 84) {
-        marker.position.set(along + (random() - 0.5) * 4, 1.4, lane + side * 10);
+        const treeX = along + (random() - 0.5) * 4;
+        const treeZ = lane + side * 10;
+        marker.position.set(treeX, 1.4, treeZ);
         marker.scale.set(1, 1, 1);
         marker.rotation.set(0, random() * Math.PI * 2, 0);
         marker.updateMatrix();
         trunks.setMatrixAt(placed, marker.matrix);
-        marker.position.y = 3.15;
-        const size = 1.8 + random() * 0.7;
-        marker.scale.set(size, size * (0.9 + random() * 0.35), size);
-        marker.updateMatrix();
-        crowns.setMatrixAt(placed, marker.matrix);
+
+        for (let lobe = 0; lobe < 3; lobe++) {
+          const size = 1.55 + random() * 0.55;
+          marker.position.set(
+            treeX + (random() - 0.5) * 1.7,
+            3.25 + random() * 0.85,
+            treeZ + (random() - 0.5) * 1.7
+          );
+          marker.scale.set(size, size * (0.82 + random() * 0.36), size);
+          marker.rotation.set(random() * 0.2, random() * Math.PI * 2, random() * 0.2);
+          marker.updateMatrix();
+          crowns.setMatrixAt(placed * 3 + lobe, marker.matrix);
+          crowns.setColorAt(placed * 3 + lobe, new THREE.Color([0x718368, 0x879477, 0x667b62][Math.floor(random() * 3)]));
+        }
         placed++;
       }
     }
   }
   trunks.count = placed;
-  crowns.count = placed;
+  crowns.count = placed * 3;
   scene.add(trunks, crowns);
 }
 
@@ -393,12 +558,12 @@ export function createCity(canvas, callbacks = {}) {
   renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.28;
+  renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = false;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xcfc3b0);
-  scene.fog = new THREE.FogExp2(0xcfc3b0, 0.00185);
+  scene.background = new THREE.Color(0xc7d3d2);
+  scene.fog = new THREE.FogExp2(0xc7d3d2, 0.00195);
   const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 700);
   camera.position.set(0, 8, 24);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -414,11 +579,11 @@ export function createCity(canvas, callbacks = {}) {
   controls.panSpeed = 0.6;
   controls.screenSpacePanning = false;
 
-  scene.add(new THREE.HemisphereLight(0xffedcf, 0x65594b, 2.0));
-  const sun = new THREE.DirectionalLight(0xffe0bb, 2.35);
-  sun.position.set(-60, 95, 45);
+  scene.add(new THREE.HemisphereLight(0xeaf0ec, 0x625b50, 1.35));
+  const sun = new THREE.DirectionalLight(0xffe5c9, 1.55);
+  sun.position.set(-55, 78, 42);
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xb0c0a5, 0.48);
+  const fill = new THREE.DirectionalLight(0xb7c6c7, 0.34);
   fill.position.set(55, 45, -75);
   scene.add(fill);
 
