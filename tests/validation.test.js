@@ -90,6 +90,8 @@ test("Homepage uses a pinned scroll-driven city story with three cinematic chapt
   const js = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
   assert.ok(html.includes('id="city-experience"'));
   assert.ok(html.includes('class="city-stage"'));
+  assert.ok(html.includes('<canvas id="city-canvas"'));
+  assert.ok(js.includes('byId("city-canvas")'));
   assert.ok(html.includes('data-city-chapter="0"'));
   assert.ok(html.includes('data-city-chapter="1"'));
   assert.ok(html.includes('data-city-chapter="2"'));
