@@ -15,6 +15,7 @@ export async function onRequestPost({ request, env }) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow, noarchive",
       "Set-Cookie": clearSessionCookie()
     }
   });
