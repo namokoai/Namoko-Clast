@@ -18,8 +18,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     const response = await fetch(source.toString(), {
-      headers: { Accept: "image/png,image/*;q=0.9,*/*;q=0.5" },
-      redirect: "error"
+      headers: { Accept: "image/png,image/*;q=0.9,*/*;q=0.5" }
     });
     if (!response.ok) {
       return json({ error: `Panorama source returned HTTP ${response.status}.` }, 502);
