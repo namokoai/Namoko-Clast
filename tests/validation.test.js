@@ -104,3 +104,12 @@ test("Hero includes working street and aerial camera controls", () => {
   assert.ok(html.includes('class="city-controls"'));
   assert.ok(!html.includes('class="walk-pad-row walk-pad-height"'));
 });
+
+
+test("Vite production build includes the public answers archive", () => {
+  const vite = readFileSync(new URL("../vite.config.js", import.meta.url), "utf8");
+  const answers = readFileSync(new URL("../answers/index.html", import.meta.url), "utf8");
+  assert.ok(vite.includes('answers: "answers/index.html"'));
+  assert.ok(answers.includes("<title>Q&amp;A"));
+  assert.ok(answers.includes('src="/src/answers.js"'));
+});
