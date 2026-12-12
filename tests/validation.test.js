@@ -99,7 +99,7 @@ test("Worker serves the original and UHD panorama from KV without temporary impo
   assert.ok(!wrangler.includes("cloudfront.net"));
 });
 
-test("The production homepage uses the UHD panorama as the WebGL and static fallback source", () => {
+test("The production homepage uses the UHD panorama and matching SEO metadata", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const city = readFileSync(new URL("../src/city/city.js", import.meta.url), "utf8");
   assert.ok(html.includes('src="/panorama/downtown-360.webp"'));
@@ -108,7 +108,10 @@ test("The production homepage uses the UHD panorama as the WebGL and static fall
   assert.ok(html.includes('data-view="left"'));
   assert.ok(html.includes('data-view="right"'));
   assert.ok(html.includes('data-view="reset"'));
+  assert.ok(html.includes('<title>Namoko Clast — A 360° Photographic City Portfolio</title>'));
+  assert.ok(html.includes('property="og:description" content="A cinematic portfolio featuring an interactive, photorealistic 360° city panorama, selected work, and ideas."'));
   assert.ok(!html.includes("panorama-upscale"));
+  assert.ok(!html.includes("high-detail 3D architecture"));
 });
 
 test("Homepage uses a pinned scroll-driven city story with three cinematic chapters", () => {
