@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-const PANORAMA_URL = "/panorama/downtown-360.png";
+const PANORAMA_URL = "/panorama/downtown-360.webp";
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 function directionFromAngles(yaw, pitch) {
