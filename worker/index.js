@@ -2,25 +2,25 @@ import { json } from "../functions/_utils.js";
 import { onRequest as adminMiddleware } from "../functions/_middleware.js";
 
 import { onRequestGet as getAnswers } from "../functions/api/answers.js";
-import { onRequestGet as getQuestions, onRequestPost as postQuestion } from "../functions/api/questions.js";
+import { onRequestPost as postQuestion } from "../functions/api/questions.js";
 import { onRequestGet as getAdminInbox } from "../functions/api/admin/inbox.js";
-import { onRequestGet as getAdminReply, onRequestPost as postAdminReply } from "../functions/api/admin/reply.js";
-import { onRequestGet as getAdminDelete, onRequestPost as postAdminDelete } from "../functions/api/admin/delete.js";
-import { onRequestGet as getAuthRequest, onRequestPost as postAuthRequest } from "../functions/api/auth/request.js";
-import { onRequestGet as getAuthVerify, onRequestPost as postAuthVerify } from "../functions/api/auth/verify.js";
+import { onRequestPost as postAdminReply } from "../functions/api/admin/reply.js";
+import { onRequestPost as postAdminDelete } from "../functions/api/admin/delete.js";
+import { onRequestPost as postAuthRequest } from "../functions/api/auth/request.js";
+import { onRequestPost as postAuthVerify } from "../functions/api/auth/verify.js";
 import { onRequestGet as getAuthMe } from "../functions/api/auth/me.js";
-import { onRequestGet as getAuthLogout, onRequestPost as postAuthLogout } from "../functions/api/auth/logout.js";
+import { onRequestPost as postAuthLogout } from "../functions/api/auth/logout.js";
 
 const routes = {
   "/api/answers": { GET: getAnswers },
-  "/api/questions": { GET: getQuestions, POST: postQuestion },
+  "/api/questions": { POST: postQuestion },
   "/api/admin/inbox": { GET: getAdminInbox },
-  "/api/admin/reply": { GET: getAdminReply, POST: postAdminReply },
-  "/api/admin/delete": { GET: getAdminDelete, POST: postAdminDelete },
-  "/api/auth/request": { GET: getAuthRequest, POST: postAuthRequest },
-  "/api/auth/verify": { GET: getAuthVerify, POST: postAuthVerify },
+  "/api/admin/reply": { POST: postAdminReply },
+  "/api/admin/delete": { POST: postAdminDelete },
+  "/api/auth/request": { POST: postAuthRequest },
+  "/api/auth/verify": { POST: postAuthVerify },
   "/api/auth/me": { GET: getAuthMe },
-  "/api/auth/logout": { GET: getAuthLogout, POST: postAuthLogout }
+  "/api/auth/logout": { POST: postAuthLogout }
 };
 
 async function dispatchApi(request, env, ctx) {
@@ -30,12 +30,7 @@ async function dispatchApi(request, env, ctx) {
   const handler = route?.[request.method];
 
   const dispatch = async () => {
-    if (!route) return json({ error: "Not found." }, 404);
-    if (!handler) return json(
-      { error: "Method not allowed." },
-      405,
-      { Allow: Object.keys(route).join(", ") }
-    );
+    if (!route || !handler) return json({ error: "Not found." }, 404);
 
     return handler({
       request,
