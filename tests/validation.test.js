@@ -95,6 +95,19 @@ test("Worker serves a one-time panorama import from Workers KV", () => {
   assert.ok(wrangler.includes('"binding": "PANORAMA_KV"'));
 });
 
+test("Temporary UHD panorama upload endpoint and 4K browser pipeline are wired", () => {
+  const worker = readFileSync(new URL("../worker/index.js", import.meta.url), "utf8");
+  const uploader = readFileSync(new URL("../functions/api/internal/panorama-upscale.js", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../public/panorama-upscale.html", import.meta.url), "utf8");
+  assert.ok(worker.includes('"/panorama/downtown-360.webp"'));
+  assert.ok(worker.includes('"/api/internal/panorama-upscale"'));
+  assert.ok(uploader.includes("downtown-360.webp"));
+  assert.ok(uploader.includes("image/webp"));
+  assert.ok(page.includes("canvas.width = 3840"));
+  assert.ok(page.includes("canvas.height = 1920"));
+  assert.ok(page.includes('canvas.toBlob'));
+});
+
 test("Homepage uses a pinned scroll-driven city story with three cinematic chapters", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
