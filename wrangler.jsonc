@@ -6,8 +6,7 @@
   "workers_dev": true,
   "vars": {
     "TURNSTILE_HOSTNAME": "namoko-clast.namoko-aiknowladge.workers.dev",
-    "RESEND_FROM": "Namoko Portfolio <onboarding@resend.dev>",
-    "PANORAMA_SOURCE_URL": "https://d2jqrm6oza8nb6.cloudfront.net/datasets/6c472fdf-6d53-4a7d-8aa5-d9d91267a5c3.png?_jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJrZXlIYXNoIjoiY2EwYTBlYzY0ZGZlMWZhMyIsImJ1Y2tldCI6InJ1bndheS1kYXRhc2V0cyIsInN0YWdlIjoicHJvZCIsImV4cCI6MTc5NzIxODM3NH0.912X9cjMWRlXsdon2kz3GnyCERo9NLCHIUPqgqaL4JE"
+    "RESEND_FROM": "Namoko Portfolio <onboarding@resend.dev>"
   },
   "assets": {
     "directory": "./dist",
