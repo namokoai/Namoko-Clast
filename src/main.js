@@ -33,7 +33,7 @@ async function renderPortfolio() {
 
   const content = activePortfolio;
   document.title = content.name === "YOUR NAME"
-    ? "Namoko Clast — A Cinematic City Portfolio"
+    ? "Namoko Clast — A 360° Photographic City Portfolio"
     : `${content.name} — Namoko Clast Portfolio`;
   byId("brand-name").innerHTML = `${escapeHtml(content.name)}<span class="brand-dot">.</span>`;
   byId("footer-name").innerHTML = `${escapeHtml(content.name)}<span class="brand-dot">.</span>`;
