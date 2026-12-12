@@ -1,6 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /admin/
-Disallow: /api/admin/
 
-Sitemap: https://namokoai-portfolio.pages.dev/sitemap.xml
+Sitemap: https://namoko-clast.namoko-aiknowladge.workers.dev/sitemap.xml
