@@ -66,22 +66,30 @@ test("Portfolio exposes only working camera controls, not movement overlays", ()
   assert.ok(!html.includes('data-move='));
 });
 
-test("City scene is a high-detail still environment with cinematic lighting", () => {
+test("City scene is a photo-based 360 panorama, not a procedural animated town", () => {
   const city = readFileSync(new URL("../src/city/city.js", import.meta.url), "utf8");
-  assert.ok(city.includes("Ground-floor shopfronts"));
-  assert.ok(city.includes("CanvasTexture"));
-  assert.ok(city.includes("pedestrian crossing"));
-  assert.ok(city.includes("createFacadeMaterial"));
-  assert.ok(city.includes("Pitched tiled roofs"));
-  assert.ok(city.includes("createParkedVehicle"));
-  assert.ok(city.includes("new Sky()"));
-  assert.ok(city.includes("PCFSoftShadowMap"));
-  assert.ok(city.includes("shadowMap.enabled = true"));
-  assert.ok(city.includes("new THREE.Vector3(0, 5.2, 26)"));
-  assert.ok(city.includes("toneMappingExposure = 1.12"));
+  assert.ok(city.includes('PANORAMA_URL = "/panorama/downtown-360.png"'));
+  assert.ok(city.includes("new THREE.SphereGeometry(80, 128, 80)"));
+  assert.ok(city.includes("new THREE.TextureLoader()"));
+  assert.ok(city.includes("side: THREE.BackSide"));
+  assert.ok(city.includes("new OrbitControls(camera, canvas)"));
   assert.ok(city.includes("setScrollProgress"));
+  assert.ok(!city.includes("createParkedVehicle"));
+  assert.ok(!city.includes("createBuildingDistrict"));
   assert.ok(!city.includes("for (const vehicle of vehicles)"));
   assert.ok(!city.includes("for (const pedestrian of pedestrians)"));
+});
+
+test("Worker serves the panorama from KV and requires an authenticated one-time import", () => {
+  const worker = readFileSync(new URL("../worker/index.js", import.meta.url), "utf8");
+  const importer = readFileSync(new URL("../functions/api/internal/panorama-import.js", import.meta.url), "utf8");
+  const wrangler = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+  assert.ok(worker.includes('"/panorama/downtown-360.png"'));
+  assert.ok(worker.includes('env.PANORAMA_KV.getWithMetadata'));
+  assert.ok(importer.includes("PANORAMA_IMPORT_TOKEN"));
+  assert.ok(importer.includes("PANORAMA_SOURCE_URL"));
+  assert.ok(importer.includes("env.PANORAMA_KV.put"));
+  assert.ok(wrangler.includes('"binding": "PANORAMA_KV"'));
 });
 
 test("Homepage uses a pinned scroll-driven city story with three cinematic chapters", () => {
@@ -119,11 +127,15 @@ test("Crawler files expose only the public portfolio entry", () => {
 });
 
 
-test("Hero includes working street and aerial camera controls", () => {
+test("Hero exposes street-level 360 photo camera controls", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(html.includes('src="/panorama/downtown-360.png"'));
+  assert.ok(html.includes('<canvas id="city-canvas"'));
   assert.ok(html.includes('data-view="street"'));
-  assert.ok(html.includes('data-view="aerial"'));
+  assert.ok(html.includes('data-view="left"'));
+  assert.ok(html.includes('data-view="right"'));
   assert.ok(html.includes('data-view="reset"'));
+  assert.ok(html.includes("rotate 360°"));
   assert.ok(html.includes('class="city-controls"'));
   assert.ok(!html.includes('class="walk-pad-row walk-pad-height"'));
 });
