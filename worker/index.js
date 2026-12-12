@@ -11,6 +11,7 @@ import { onRequestPost as postAuthVerify } from "../functions/api/auth/verify.js
 import { onRequestGet as getAuthMe } from "../functions/api/auth/me.js";
 import { onRequestPost as postAuthLogout } from "../functions/api/auth/logout.js";
 import { onRequestPost as postPanoramaImport } from "../functions/api/internal/panorama-import.js";
+import { onRequestPost as postPanoramaUpscale } from "../functions/api/internal/panorama-upscale.js";
 
 const routes = {
   "/api/answers": { GET: getAnswers },
@@ -22,7 +23,8 @@ const routes = {
   "/api/auth/verify": { POST: postAuthVerify },
   "/api/auth/me": { GET: getAuthMe },
   "/api/auth/logout": { POST: postAuthLogout },
-  "/api/internal/panorama-import": { GET: postPanoramaImport, POST: postPanoramaImport }
+  "/api/internal/panorama-import": { GET: postPanoramaImport, POST: postPanoramaImport },
+  "/api/internal/panorama-upscale": { POST: postPanoramaUpscale }
 };
 
 async function dispatchApi(request, env, ctx) {
@@ -59,6 +61,18 @@ export default {
       return new Response(image.value, {
         headers: {
           "Content-Type": image.metadata?.contentType || "image/png",
+          "Cache-Control": "public, max-age=31536000, immutable",
+          "X-Content-Type-Options": "nosniff",
+          "Access-Control-Allow-Origin": "*"
+        }
+      });
+    }
+    if (url.pathname === "/panorama/downtown-360.webp" && request.method === "GET") {
+      const image = await env.PANORAMA_KV.getWithMetadata("downtown-360.webp", { type: "arrayBuffer" });
+      if (!image.value) return new Response("UHD panorama not found.", { status: 404 });
+      return new Response(image.value, {
+        headers: {
+          "Content-Type": image.metadata?.contentType || "image/webp",
           "Cache-Control": "public, max-age=31536000, immutable",
           "X-Content-Type-Options": "nosniff",
           "Access-Control-Allow-Origin": "*"
