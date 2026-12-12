@@ -66,16 +66,37 @@ test("Portfolio exposes only working camera controls, not movement overlays", ()
   assert.ok(!html.includes('data-move='));
 });
 
-test("City scene includes modeled storefronts, textured asphalt and a pedestrian crossing", () => {
+test("City scene is a high-detail still environment with cinematic lighting", () => {
   const city = readFileSync(new URL("../src/city/city.js", import.meta.url), "utf8");
   assert.ok(city.includes("Ground-floor shopfronts"));
   assert.ok(city.includes("CanvasTexture"));
   assert.ok(city.includes("pedestrian crossing"));
   assert.ok(city.includes("createFacadeMaterial"));
   assert.ok(city.includes("Pitched tiled roofs"));
-  assert.ok(city.includes("new THREE.Vector3(0, 4.4, 25)"));
-  assert.ok(city.includes("toneMappingExposure = 1.08"));
-  assert.ok(city.includes("new THREE.HemisphereLight(0xeaf0ec, 0x625b50, 1.35)"));
+  assert.ok(city.includes("createParkedVehicle"));
+  assert.ok(city.includes("new Sky()"));
+  assert.ok(city.includes("PCFSoftShadowMap"));
+  assert.ok(city.includes("shadowMap.enabled = true"));
+  assert.ok(city.includes("new THREE.Vector3(0, 5.2, 26)"));
+  assert.ok(city.includes("toneMappingExposure = 1.12"));
+  assert.ok(city.includes("setScrollProgress"));
+  assert.ok(!city.includes("for (const vehicle of vehicles)"));
+  assert.ok(!city.includes("for (const pedestrian of pedestrians)"));
+});
+
+test("Homepage uses a pinned scroll-driven city story with three cinematic chapters", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const js = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.ok(html.includes('id="city-experience"'));
+  assert.ok(html.includes('class="city-stage"'));
+  assert.ok(html.includes('data-city-chapter="0"'));
+  assert.ok(html.includes('data-city-chapter="1"'));
+  assert.ok(html.includes('data-city-chapter="2"'));
+  assert.ok(html.includes('id="city-progress-fill"'));
+  assert.ok(css.includes("position: sticky"));
+  assert.ok(css.includes("margin-bottom: -100svh"));
+  assert.ok(js.includes("city?.setScrollProgress?.(progress)"));
 });
 
 test("Studio export provides a manual download fallback on mobile browsers", () => {
