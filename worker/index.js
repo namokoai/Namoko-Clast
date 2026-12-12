@@ -10,8 +10,6 @@ import { onRequestPost as postAuthRequest } from "../functions/api/auth/request.
 import { onRequestPost as postAuthVerify } from "../functions/api/auth/verify.js";
 import { onRequestGet as getAuthMe } from "../functions/api/auth/me.js";
 import { onRequestPost as postAuthLogout } from "../functions/api/auth/logout.js";
-import { onRequestPost as postPanoramaImport } from "../functions/api/internal/panorama-import.js";
-import { onRequestPost as postPanoramaUpscale } from "../functions/api/internal/panorama-upscale.js";
 
 const routes = {
   "/api/answers": { GET: getAnswers },
@@ -23,8 +21,6 @@ const routes = {
   "/api/auth/verify": { POST: postAuthVerify },
   "/api/auth/me": { GET: getAuthMe },
   "/api/auth/logout": { POST: postAuthLogout },
-  "/api/internal/panorama-import": { GET: postPanoramaImport, POST: postPanoramaImport },
-  "/api/internal/panorama-upscale": { POST: postPanoramaUpscale }
 };
 
 async function dispatchApi(request, env, ctx) {
