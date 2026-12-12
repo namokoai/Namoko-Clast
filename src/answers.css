@@ -1,0 +1,22 @@
+.answers-page{width:min(1000px,calc(100% - 48px));margin:0 auto;padding:76px 0 110px}
+.answers-page-hero{max-width:720px;padding:35px 0 58px}
+.answers-page-hero h1{margin:18px 0;font:800 clamp(44px,8vw,82px)/.98 var(--font-display);letter-spacing:-.065em;color:var(--text)}
+.answers-page-hero h1 span{color:var(--violet)}
+.answers-page-hero>p:not(.section-kicker){max-width:590px;margin:0 0 22px;color:var(--muted);font-size:14px;line-height:1.9}
+.answers-page-list{border-top:1px solid var(--line)}
+.answers-page-meta{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0}
+.answers-count{color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.answers-page-list .answer-list{border-top:1px solid var(--line)}
+.answers-page-list .answer-item{grid-template-columns:56px minmax(0,1fr);gap:22px;padding:30px 0}
+.answers-page-list .answer-item h2{margin:0 0 12px;color:var(--text);font:700 clamp(17px,2.2vw,21px)/1.4 var(--font-display)}
+.answers-page-list .answer-response{max-width:820px;color:var(--muted);font-size:14px;line-height:1.9;white-space:pre-wrap}
+.answers-page-footnote{margin-top:20px;color:var(--subtle);font-size:10px;line-height:1.7}
+.answers-page-footer{width:min(1000px,calc(100% - 48px));margin:0 auto}
+@media(max-width:620px){
+ .answers-page{width:calc(100% - 32px);padding:46px 0 78px}
+ .answers-page-hero{padding:20px 0 42px}
+ .answers-page-meta{align-items:flex-start;flex-direction:column}
+ .answers-page-list .answer-item{grid-template-columns:34px minmax(0,1fr);gap:12px;padding:24px 0}
+ .answers-page-list .answer-response{font-size:13px}
+ .answers-page-footer{width:calc(100% - 32px)}
+}
