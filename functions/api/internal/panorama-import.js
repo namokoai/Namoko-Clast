@@ -4,15 +4,14 @@ const KEY = "downtown-360.png";
 const MAX_BYTES = 25 * 1024 * 1024;
 
 export async function onRequestPost({ request, env }) {
-  const token = env.PANORAMA_IMPORT_TOKEN;
-  if (!token || request.headers.get("Authorization") !== `Bearer ${token}`) {
-    return json({ error: "Not found." }, 404);
-  }
   if (!env.PANORAMA_KV || !env.PANORAMA_SOURCE_URL) {
     return json({ error: "Panorama storage is not configured." }, 503);
   }
 
   try {
+    const existing = await env.PANORAMA_KV.get(KEY, "arrayBuffer");
+    if (existing) return json({ ok: true, key: KEY, alreadyImported: true });
+
     const source = new URL(env.PANORAMA_SOURCE_URL);
     if (source.protocol !== "https:" || !source.hostname.endsWith("cloudfront.net")) {
       return json({ error: "Panorama source is not allowed." }, 400);
