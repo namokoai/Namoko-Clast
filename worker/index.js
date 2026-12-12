@@ -10,6 +10,7 @@ import { onRequestPost as postAuthRequest } from "../functions/api/auth/request.
 import { onRequestPost as postAuthVerify } from "../functions/api/auth/verify.js";
 import { onRequestGet as getAuthMe } from "../functions/api/auth/me.js";
 import { onRequestPost as postAuthLogout } from "../functions/api/auth/logout.js";
+import { onRequestPost as postPanoramaImport } from "../functions/api/internal/panorama-import.js";
 
 const routes = {
   "/api/answers": { GET: getAnswers },
@@ -20,7 +21,8 @@ const routes = {
   "/api/auth/request": { POST: postAuthRequest },
   "/api/auth/verify": { POST: postAuthVerify },
   "/api/auth/me": { GET: getAuthMe },
-  "/api/auth/logout": { POST: postAuthLogout }
+  "/api/auth/logout": { POST: postAuthLogout },
+  "/api/internal/panorama-import": { POST: postPanoramaImport }
 };
 
 async function dispatchApi(request, env, ctx) {
@@ -51,6 +53,18 @@ async function dispatchApi(request, env, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/panorama/downtown-360.png" && request.method === "GET") {
+      const image = await env.PANORAMA_KV.getWithMetadata("downtown-360.png", { type: "arrayBuffer" });
+      if (!image.value) return new Response("Panorama not found.", { status: 404 });
+      return new Response(image.value, {
+        headers: {
+          "Content-Type": image.metadata?.contentType || "image/png",
+          "Cache-Control": "public, max-age=31536000, immutable",
+          "X-Content-Type-Options": "nosniff",
+          "Access-Control-Allow-Origin": "*"
+        }
+      });
+    }
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return dispatchApi(request, env, ctx);
     }
