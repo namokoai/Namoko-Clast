@@ -51,7 +51,11 @@ export async function onRequestPost({ request, env }) {
       bytes: bytes.byteLength
     });
   } catch (error) {
-    console.error("Panorama import failed:", error);
-    return json({ error: "Panorama import failed." }, 502);
+    const raw = error instanceof Error ? error.message : String(error);
+    const diagnostic = raw
+      .replace(env.PANORAMA_SOURCE_URL || "", "[source-url]")
+      .slice(0, 240);
+    console.error("Panorama import failed:", diagnostic);
+    return json({ error: "Panorama import failed.", diagnostic }, 502);
   }
 }
