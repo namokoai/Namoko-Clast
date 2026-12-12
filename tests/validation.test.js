@@ -88,6 +88,7 @@ test("Worker serves a one-time panorama import from Workers KV", () => {
   const wrangler = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
   assert.ok(worker.includes('"/panorama/downtown-360.png"'));
   assert.ok(worker.includes('env.PANORAMA_KV.getWithMetadata'));
+  assert.ok(wrangler.includes('"/panorama/*"'));
   assert.ok(importer.includes("PANORAMA_SOURCE_URL"));
   assert.ok(importer.includes('alreadyImported: true'));
   assert.ok(importer.includes("env.PANORAMA_KV.put"));
