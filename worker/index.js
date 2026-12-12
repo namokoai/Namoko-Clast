@@ -22,7 +22,7 @@ const routes = {
   "/api/auth/verify": { POST: postAuthVerify },
   "/api/auth/me": { GET: getAuthMe },
   "/api/auth/logout": { POST: postAuthLogout },
-  "/api/internal/panorama-import": { POST: postPanoramaImport }
+  "/api/internal/panorama-import": { GET: postPanoramaImport, POST: postPanoramaImport }
 };
 
 async function dispatchApi(request, env, ctx) {
