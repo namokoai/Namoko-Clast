@@ -724,15 +724,33 @@ export function createCity(canvas, callbacks = {}) {
   resizeObserver.observe(canvas);
 
   let transition = null;
+  let scrollProgress = 0;
+  let manualCamera = false;
   const viewPresets = {
     street: { position: new THREE.Vector3(0, 5.2, 26), target: new THREE.Vector3(0, 2.1, -2) },
     aerial: { position: new THREE.Vector3(0, 96, 68), target: new THREE.Vector3(0, 0, 0) },
     reset: { position: new THREE.Vector3(0, 5.2, 26), target: new THREE.Vector3(0, 2.1, -2) }
   };
+  const scrollWaypoints = [
+    { position: new THREE.Vector3(0, 5.2, 26), target: new THREE.Vector3(0, 2.1, -2) },
+    { position: new THREE.Vector3(-23, 10, 18), target: new THREE.Vector3(0, 5, -5) },
+    { position: new THREE.Vector3(22, 22, 12), target: new THREE.Vector3(0, 5, -5) },
+    { position: new THREE.Vector3(0, 96, 68), target: new THREE.Vector3(0, 0, 0) }
+  ];
+
+  function setScrollProgress(progress) {
+    scrollProgress = clamp(Number(progress) || 0, 0, 1);
+    manualCamera = false;
+    transition = null;
+  }
+
+  const onControlsStart = () => { manualCamera = true; };
+  controls.addEventListener("start", onControlsStart);
 
   function setView(name) {
     const preset = viewPresets[name];
     if (!preset) return;
+    manualCamera = true;
     transition = {
       startPosition: camera.position.clone(),
       startTarget: controls.target.clone(),
@@ -808,6 +826,17 @@ export function createCity(canvas, callbacks = {}) {
     lastFrame = now;
     sampleTime += delta;
     sampleFrames++;
+
+    if (!manualCamera) {
+      const pathPosition = scrollProgress * (scrollWaypoints.length - 1);
+      const segment = Math.min(scrollWaypoints.length - 2, Math.floor(pathPosition));
+      const rawT = pathPosition - segment;
+      const t = rawT * rawT * (3 - 2 * rawT);
+      const from = scrollWaypoints[segment];
+      const to = scrollWaypoints[segment + 1];
+      camera.position.lerpVectors(from.position, to.position, t);
+      controls.target.lerpVectors(from.target, to.target, t);
+    }
 
     if (transition) {
       transition.progress = Math.min(1, transition.progress + delta * 1.45);
@@ -885,6 +914,7 @@ export function createCity(canvas, callbacks = {}) {
 
   return {
     setView,
+    setScrollProgress,
     move,
     dispose() {
       disposed = true;
@@ -894,6 +924,7 @@ export function createCity(canvas, callbacks = {}) {
       canvas.removeEventListener("pointerup", onPointerUp);
       canvas.removeEventListener("webglcontextlost", contextLost);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      controls.removeEventListener("start", onControlsStart);
       controls.dispose();
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
