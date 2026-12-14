@@ -39,6 +39,23 @@ test("Studio has manual save, styling, and persistent image storage", () => {
   assert.ok(storage.includes("indexedDB.open"));
 });
 
+
+test("Worker preview handles missing asset and panorama bindings without TypeError", () => {
+  const worker = readFileSync(new URL("../worker/index.js", import.meta.url), "utf8");
+  assert.ok(worker.includes('const assets = env.ASSETS'));
+  assert.ok(worker.includes('typeof assets.fetch !== "function"'));
+  assert.ok(worker.includes("Static assets are unavailable in this preview environment."));
+  assert.ok(worker.includes("!env.PANORAMA_KV?.getWithMetadata"));
+});
+
+test("OTP reports the exact missing runtime secret and safely surfaces Resend rejection", () => {
+  const auth = readFileSync(new URL("../functions/api/auth/request.js", import.meta.url), "utf8");
+  assert.ok(auth.includes("RESEND_API_KEY is missing from this Worker's runtime secrets."));
+  assert.ok(auth.includes("OTP_PEPPER is missing from this Worker's runtime secrets."));
+  assert.ok(auth.includes("Resend rejected the email request (HTTP"));
+  assert.ok(auth.includes('console.error("Resend email request failed:"'));
+});
+
 test("Private Q&A workspace uses OTP auth and a server-side session gate", () => {
   const html = readFileSync(new URL("../n7k4/index.html", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../src/admin.js", import.meta.url), "utf8");
