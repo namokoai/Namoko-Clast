@@ -3,7 +3,13 @@ import { ADMIN_EMAIL, sameOrigin, sha256 } from "../../_auth.js";
 
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
-  if (!env.DB || !env.RESEND_API_KEY || !env.OTP_PEPPER) return json({ error: "Email sign-in is not configured." }, 503);
+  if (!env.DB) return json({ error: "Admin database binding DB is not configured on this Worker." }, 503);
+  if (typeof env.RESEND_API_KEY !== "string" || !env.RESEND_API_KEY.trim()) {
+    return json({ error: "RESEND_API_KEY is missing from this Worker's runtime secrets." }, 503);
+  }
+  if (typeof env.OTP_PEPPER !== "string" || !env.OTP_PEPPER.trim()) {
+    return json({ error: "OTP_PEPPER is missing from this Worker's runtime secrets." }, 503);
+  }
 
   const body = await readJson(request);
   const email = String(body?.email || "").trim().toLowerCase();
@@ -38,7 +44,17 @@ export async function onRequestPost({ request, env }) {
       html: `<div style="font-family:Arial,sans-serif;background:#0b0d16;color:#f5f3ff;padding:32px;border-radius:16px"><p style="color:#a78bfa;letter-spacing:3px;font-size:11px">NAMOKO · PRIVATE ACCESS</p><h1 style="font-size:26px">Your sign-in code</h1><p style="color:#c4c1d4">Use this one-time code to open your private workspace.</p><div style="font-size:36px;font-weight:700;letter-spacing:10px;padding:20px 0">${code}</div><p style="color:#9b98aa">Expires in 5 minutes. If you did not request this code, ignore this email.</p></div>`
     })
   });
-  if (!response.ok) return json({ error: "Could not send the sign-in email. Check the Resend sender-domain setup." }, 502);
+  if (!response.ok) {
+    const providerError = await response.json().catch(() => ({}));
+    const detail = String(providerError?.message || providerError?.name || "Provider rejected the request.")
+      .replace(/[\\r\\n]+/g, " ")
+      .slice(0, 180);
+    console.error("Resend email request failed:", response.status, detail);
+    return json({
+      error: `Resend rejected the email request (HTTP ${response.status}).`,
+      detail
+    }, 502);
+  }
 
   await env.DB.prepare("DELETE FROM admin_otps WHERE email = ?").bind(ADMIN_EMAIL).run();
   await env.DB.prepare(
