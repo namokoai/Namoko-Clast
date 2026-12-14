@@ -52,6 +52,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/panorama/downtown-360.png" && request.method === "GET") {
+      if (!env.PANORAMA_KV?.getWithMetadata) return new Response("Panorama storage is unavailable.", { status: 503 });
       const image = await env.PANORAMA_KV.getWithMetadata("downtown-360.png", { type: "arrayBuffer" });
       if (!image.value) return new Response("Panorama not found.", { status: 404 });
       return new Response(image.value, {
@@ -64,6 +65,7 @@ export default {
       });
     }
     if (url.pathname === "/panorama/downtown-360.webp" && request.method === "GET") {
+      if (!env.PANORAMA_KV?.getWithMetadata) return new Response("Panorama storage is unavailable.", { status: 503 });
       const image = await env.PANORAMA_KV.getWithMetadata("downtown-360.webp", { type: "arrayBuffer" });
       if (!image.value) return new Response("UHD panorama not found.", { status: 404 });
       return new Response(image.value, {
@@ -78,7 +80,19 @@ export default {
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return dispatchApi(request, env, ctx);
     }
-    return env.ASSETS.fetch(request);
+    const assets = env.ASSETS;
+    if (!assets || typeof assets.fetch !== "function") {
+      console.error("Static assets binding ASSETS is unavailable in this runtime.");
+      return new Response("Static assets are unavailable in this preview environment.", {
+        status: 503,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        }
+      });
+    }
+    return assets.fetch(request);
   },
 
   async scheduled(_controller, env, ctx) {
